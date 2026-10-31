@@ -1,0 +1,10 @@
+import Ledger
+
+open Ledger
+
+#print axioms normalize_expense_is_negative
+#print axioms normalize_income_is_positive
+#print axioms accepted_sameCurrency_transfer_sums_zero
+#print axioms update_changes_balance_by_new_minus_old
+#print axioms accepted_transfer_has_one_out_and_one_in
+#print axioms cross_currency_transfer_with_both_legs_in_is_rejected

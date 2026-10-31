@@ -18,7 +18,8 @@ reporting.
 Non-negotiable rules:
 - **Insert-time invariants (the guard), enforced for CREATE and UPDATE alike:**
   sign matches type; `amount != 0`; movement currency == attributed account currency; a
-  transfer's two legs reference *different* accounts and (same currency) sum to 0;
+  transfer's two legs reference *different* accounts, exactly one leg is negative and one
+  positive (whatever the currencies), and (same currency) they sum to 0;
   expense/income never trigger counterparty-named account creation. Malformed → reject
   + reword (typed sentinel errors mapped to specific copy).
 - **Anomaly detection — the insufficient-funds gate.** A well-formed movement that

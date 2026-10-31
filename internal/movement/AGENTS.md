@@ -9,6 +9,7 @@ Nothing in `repository.go` calls `Normalize`. `InsertBatch`, `InsertAccountsWith
 `ReplaceMovements` accept a `[]Movement` and trust it has already been through the guard —
 which is a pure function the *caller* must invoke (see `flow/movement_write.go`). A new write
 path that skips it compiles and inserts unnormalized money; only a NULL `account_id` fails loudly.
+`formal/Ledger/Guard.lean` is a hand copy of this guard (cents only: no rounding, no overflow): change one alone and the proofs cover a dead one.
 
 ## `ReassignAccount` upholds a guard invariant in raw SQL
 
@@ -50,8 +51,7 @@ timezone (UTC), not the ART offset the parameter carries. Every "today" row then
 ART-anchored `since` and **vanishes from the result for part of the day**. It compiles, it runs,
 it loses rows.
 
-`FindSimilarForUser`'s `query string` parameter is dead: it stays in the signature only because
-removing it ripples through the interface and three test mocks.
+`FindSimilarForUser`'s `query string` is dead, kept only since removing it ripples through 3 mocks.
 
 ## `ListForAccount` breaks two house rules on purpose
 

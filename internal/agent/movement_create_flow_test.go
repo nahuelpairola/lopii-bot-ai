@@ -43,13 +43,14 @@ func TestResolveAndInsertMovements_SimpleSingleMovement_NilTransactionID(t *test
 func TestResolveAndInsertMovements_Compound_SharesTransactionID(t *testing.T) {
 	subRepo := &fakeSubcategoryRepoFull{byCategoryAndSub: map[string]*subcategory.Subcategory{
 		"Inversiones|Compra USD": newSubForTest(2, "Inversiones", "Compra USD"),
+		"Inversiones|FCI":        newSubForTest(3, "Inversiones", "FCI"),
 	}}
 	accRepo := &fakeAccountRepoFull{byUserID: []account.Account{acct(1, currency.ARS, true), acct(7, currency.USD, true)}}
-	movRepo := &fakeMovementRepoFull{}
+	movRepo := &fakeMovementRepoFull{balances: map[uint64]string{1: "1000000"}}
 	svc := &fakeServices{subcategories: subRepo, accounts: accRepo, movements: movRepo}
 
 	result := orchestrator.CreateResult{Movements: []orchestrator.MovementDraft{
-		{Type: "transfer", Amount: "140000", Currency: "ARS", Category: "Inversiones", Subcategory: "Compra USD", Description: "Compra USD", Date: "2026-07-02", AccountID: uint64Ptr(1), Group: "g1"},
+		{Type: "transfer", Amount: "-140000", Currency: "ARS", Category: "Inversiones", Subcategory: "Compra USD", Description: "Compra USD", Date: "2026-07-02", AccountID: uint64Ptr(1), Group: "g1"},
 		{Type: "transfer", Amount: "100", Currency: "USD", Category: "Inversiones", Subcategory: "Compra USD", Description: "Compra USD", Date: "2026-07-02", AccountID: uint64Ptr(7), Group: "g1"},
 	}}
 	data := buildCreateSeed(result, nil, accRepo.byUserID, "")
