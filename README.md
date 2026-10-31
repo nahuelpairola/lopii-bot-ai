@@ -1,5 +1,7 @@
 # lopii-finance-bot
 
+[![check](https://github.com/nahuelpairola/lopii-bot-ai/actions/workflows/check.yml/badge.svg)](https://github.com/nahuelpairola/lopii-bot-ai/actions/workflows/check.yml)
+
 Personal finance Telegram bot for Argentine users (ARS/USD). Free text in, an LLM agent loop
 picks a tool, PostgreSQL stores the movements. Go + Gin + GORM, deployed on Render.
 
@@ -7,6 +9,8 @@ picks a tool, PostgreSQL stores the movements. Go + Gin + GORM, deployed on Rend
   accounting model, the build tags, and where every other doc lives.
 - **Local setup:** [docs/dev-setup.md](docs/dev-setup.md) — Postgres, config, tunnel, run.
 - **Verify a change:** `bash check.sh` — build, vet, errcheck and the default test suite.
+- **The money guard is proved in Lean 4:** [formal/](formal/) — expense out, income in, every
+  transfer one leg out and one in, an update moves a balance by exactly new − old.
 - **Structure:** ask `codegraph_explore`; the repo is indexed. There is no package map on purpose.
 
 ### Database

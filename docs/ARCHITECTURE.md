@@ -11,6 +11,7 @@
 - **[recipes.md](recipes.md)** — how to add a migration, flow, LLM intent, scheduled notification, admin command.
 - **[dev-setup.md](dev-setup.md)** — local Postgres, config, run, migrations, and the four build-tag test suites.
 - **[grafana/README.md](grafana/README.md)** — admin dashboard: how to import it, how to read it, and the manual verification checklist.
+- **`formal/`** — Lean 4 model of the movement guard and the proofs of the accounting model. How to run it: [dev-setup.md](dev-setup.md#tests).
 
 ## Per-package `AGENTS.md`
 

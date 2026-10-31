@@ -197,3 +197,24 @@ func TestNormalize_TransferLegWithoutAccountTakesItsCurrencyDefault(t *testing.T
 		t.Errorf("USD leg account = %v, want the USD default 44", out[1].AccountID)
 	}
 }
+
+func TestNormalize_CrossCurrencyTransferNeedsOneLegOutAndOneIn(t *testing.T) {
+	cases := map[string][2]int64{
+		"both legs positive": {100000, 100},
+		"both legs negative": {-100000, -100},
+	}
+	for name, amounts := range cases {
+		t.Run(name, func(t *testing.T) {
+			byID, def := accountsMap(acct(43, currency.ARS, true), acct(44, currency.USD, true))
+			tx := uuid.New()
+			ars, usd := uint64(43), uint64(44)
+			movs := []Movement{
+				{TransactionID: &tx, Type: Transfer, Amount: decimal.NewFromInt(amounts[0]), Currency: currency.ARS, AccountID: &ars},
+				{TransactionID: &tx, Type: Transfer, Amount: decimal.NewFromInt(amounts[1]), Currency: currency.USD, AccountID: &usd},
+			}
+			if _, err := Normalize(movs, byID, def); !errors.Is(err, ErrTransferLeg) {
+				t.Fatalf("err = %v, want ErrTransferLeg: money cannot enter or leave both accounts of one transfer", err)
+			}
+		})
+	}
+}
