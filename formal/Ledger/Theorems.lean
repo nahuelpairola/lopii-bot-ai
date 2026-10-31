@@ -148,8 +148,8 @@ def witnessAccounts : Accounts where
   defaultFor := fun _ => none
 
 def witnessLegs : List Movement :=
-  [⟨.transfer, ⟨179135500⟩, .ars, some 1, some 7⟩,
-   ⟨.transfer, ⟨112900⟩, .usd, some 2, some 7⟩]
+  [⟨.transfer, ⟨10000000⟩, .ars, some 1, some 7⟩,
+   ⟨.transfer, ⟨10000⟩, .usd, some 2, some 7⟩]
 
 theorem cross_currency_transfer_with_both_legs_in_is_rejected :
     normalize witnessAccounts witnessLegs = .error .transferLeg := by

@@ -200,8 +200,8 @@ func TestNormalize_TransferLegWithoutAccountTakesItsCurrencyDefault(t *testing.T
 
 func TestNormalize_CrossCurrencyTransferNeedsOneLegOutAndOneIn(t *testing.T) {
 	cases := map[string][2]int64{
-		"both legs positive": {1791355, 1129},
-		"both legs negative": {-1791355, -1129},
+		"both legs positive": {100000, 100},
+		"both legs negative": {-100000, -100},
 	}
 	for name, amounts := range cases {
 		t.Run(name, func(t *testing.T) {
