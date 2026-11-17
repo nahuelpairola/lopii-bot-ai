@@ -72,6 +72,8 @@ func (c *controller) handleAccounts(ctx *gin.Context) {
 		}
 	}
 
+	slices.Sort(allMonths)
+
 	var datasets []templates.TrendDataset
 	for i, a := range accounts {
 		color := templates.AccountSlotColors[i%len(templates.AccountSlotColors)]

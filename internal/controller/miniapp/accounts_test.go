@@ -485,3 +485,24 @@ func TestValuesForRunning_MonthWithoutMovementsKeepsPreviousBalance(t *testing.T
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+func TestHandleAccounts_TrendMonthsAreChronologicalWhenFirstAccountSkipsOne(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	movements := stubMovementsWithAccounts{
+		balances: map[uint64]decimal.Decimal{1: decimal.NewFromInt(300), 2: decimal.NewFromInt(500)},
+		deltas: map[uint64][]movement.MonthlyDelta{
+			1: {{Month: "2026-07", Delta: decimal.NewFromInt(100)}, {Month: "2026-09", Delta: decimal.NewFromInt(200)}},
+			2: {{Month: "2026-07", Delta: decimal.NewFromInt(100)}, {Month: "2026-08", Delta: decimal.NewFromInt(400)}},
+		},
+	}
+	c := NewController(movements, stubAccountsTwoARS{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, authedHTMXRequest(t, "/app/accounts?p=year&c=ARS"))
+
+	if !bodyContains(w.Body.String(), `"labels":["2026-07","2026-08","2026-09"]`) {
+		t.Fatalf("expected chronological trend labels, got: %s", w.Body.String())
+	}
+}
