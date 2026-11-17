@@ -72,6 +72,8 @@ func (c *controller) handleAccounts(ctx *gin.Context) {
 		}
 	}
 
+	slices.Sort(allMonths)
+
 	var datasets []templates.TrendDataset
 	for i, a := range accounts {
 		color := templates.AccountSlotColors[i%len(templates.AccountSlotColors)]
@@ -112,8 +114,12 @@ func valuesForRunning(running []monthBalance, months []string) []float64 {
 		byMonth[r.Month] = r.Balance
 	}
 	out := make([]float64, len(months))
+	var last float64
 	for i, m := range months {
-		out[i] = byMonth[m]
+		if b, ok := byMonth[m]; ok {
+			last = b
+		}
+		out[i] = last
 	}
 	return out
 }
