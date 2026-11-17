@@ -2,6 +2,7 @@ package miniapp
 
 import (
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -469,5 +470,18 @@ func TestHandleAccountLeaf_NoMoreWhenPageIsShort(t *testing.T) {
 
 	if strings.Contains(body, `id="mov-more"`) {
 		t.Errorf("con una sola fila no puede haber más para cargar:\n%s", body)
+	}
+}
+
+func TestValuesForRunning_MonthWithoutMovementsKeepsPreviousBalance(t *testing.T) {
+	running := []monthBalance{
+		{Month: "2026-08", Balance: 24000000},
+		{Month: "2026-09", Balance: 25700000},
+		{Month: "2026-11", Balance: 24966520},
+	}
+	got := valuesForRunning(running, []string{"2026-07", "2026-08", "2026-09", "2026-10", "2026-11"})
+	want := []float64{0, 24000000, 25700000, 25700000, 24966520}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }
