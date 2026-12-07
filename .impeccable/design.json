@@ -498,9 +498,9 @@
       "name": "Filter Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Period and currency selection, a fixed 32px pill (Telegram's own segmented-control height) rather than a 44px box. Selected is a fill, not a hue shift - Pico's one-step shift measures 1.32:1 in dark. The 44px tap target is a separate absolutely-positioned overlay, not the pill's own box.",
-      "html": "<div class=\"ds-chips\"><a class=\"ds-chip\" href=\"#\">Mes</a><a class=\"ds-chip\" href=\"#\" aria-current=\"page\">6m</a></div>",
-      "css": ".ds-chips { display: flex; align-items: center; gap: 0.25rem; } .ds-chip { position: relative; height: 32px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0 0.6rem; font-size: 0.8rem; border-radius: 1rem; border: 1px solid var(--pico-muted-border-color, #e7eaef); color: var(--pico-muted-color, #646b79); text-decoration: none; background: transparent; } .ds-chip::after { content: ''; position: absolute; inset: -6px 0; } .ds-chip[aria-current] { background-color: var(--tg-theme-button-color, #0172ad); border-color: var(--tg-theme-button-color, #0172ad); color: var(--tg-theme-button-text-color, #fff); } .ds-chip:hover { border-color: var(--pico-primary, #0172ad); } .ds-chip:focus-visible { outline: 2px solid var(--pico-primary, #0172ad); outline-offset: 2px; }"
+      "description": "Period and currency selection, a pill of at least 32px (Telegram's own segmented-control height) rather than a 44px box. The row wraps when the text does not fit, with the currency pair kept together on the right. The same pill in accent color is the Hoy action in the period cursor row, shown only away from the present. Selected is a fill, not a hue shift - Pico's one-step shift measures 1.32:1 in dark. The 44px tap target is a separate absolutely-positioned overlay, not the pill's own box.",
+      "html": "<div class=\"ds-chips\"><a class=\"ds-chip\" href=\"#\">Mes</a><a class=\"ds-chip\" href=\"#\">12M</a><a class=\"ds-chip\" href=\"#\" aria-current=\"page\">Año</a></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 0.25rem; } .ds-chip { position: relative; flex: none; min-height: 32px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0 0.6rem; font-size: 0.8rem; border-radius: 1rem; border: 1px solid var(--pico-muted-border-color, #e7eaef); color: var(--pico-muted-color, #646b79); text-decoration: none; background: transparent; } .ds-chip::after { content: ''; position: absolute; inset: -6px 0; } .ds-chip[aria-current] { background-color: var(--tg-theme-button-color, #0172ad); border-color: var(--tg-theme-button-color, #0172ad); color: var(--tg-theme-button-text-color, #fff); } .ds-chip:hover { border-color: var(--pico-primary, #0172ad); } .ds-chip:focus-visible { outline: 2px solid var(--pico-primary, #0172ad); outline-offset: 2px; }"
     },
     {
       "name": "Tab Bar",
@@ -586,7 +586,7 @@
       "name": "Evolucion Legend",
       "kind": "custom",
       "refersTo": "legend-swatch",
-      "description": "The two-step heat legend, above the Evolucion table. Swatches are filled by the same classes the table cells use, so the legend cannot drift from what it explains.",
+      "description": "The two-step heat legend, above the Evolucion table. Swatches are filled by the same classes the table cells use, so the legend cannot drift from what it explains. Both swatches are dropped on a one-month window, where nothing can be shaded.",
       "html": "<p class=\"ds-legend\"><span class=\"ds-swatch ds-swatch-mild\"></span> arriba del promedio de la fila &middot; <span class=\"ds-swatch ds-swatch-high\"></span> muy por encima &middot; en miles de $ &middot; Toca una categoria para abrir sus subcategorias.</p>",
       "css": ".ds-legend { font-size: 0.8rem; color: var(--pico-muted-color, #646b79); font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0 0 0.75rem; } .ds-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 0.25rem; vertical-align: -1px; } .ds-swatch-mild { background-color: color-mix(in srgb, var(--pico-primary, #0172ad) 22%, transparent); } .ds-swatch-high { background-color: color-mix(in srgb, var(--pico-primary, #0172ad) 45%, transparent); }"
     }

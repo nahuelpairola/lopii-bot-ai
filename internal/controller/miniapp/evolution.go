@@ -25,6 +25,9 @@ func (c *controller) handleEvolution(ctx *gin.Context) {
 	userID := ctx.GetUint64(contextUserIDKey)
 	p := periodFromQuery(ctx, templates.TrendScope)
 	expand := ctx.Query(expandParam)
+	if expand != "" {
+		p = p.WithDrill("&" + expandParam + "=" + url.QueryEscape(expand))
+	}
 
 	months := p.MonthKeys()
 	expenseType := constants.Expense
