@@ -532,3 +532,8 @@ also its one fragility — **a rule that matches content already published, or a
 repo's `main`, changes old SHAs**, and `publish-public.sh` refuses rather than force-push. A new
 rule for a name that was never published changes nothing. The public repo may carry its own
 commits (its README); the sync merges over them and stops on a conflict.
+
+**`README.md` is the exception: the public one always wins.** The two are different documents, a
+showcase there and a working note here. Merging them stopped every sync from #113 to #115
+(2026-10-31 to 2026-12-07) over a badge, and a private edit that merged cleanly would have landed
+in the showcase unseen. To change the public README, commit in the public repo.
