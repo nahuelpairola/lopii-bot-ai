@@ -457,6 +457,21 @@ steps for the common case).
 Measured in Chrome at 320, 360 and 412px with text at 100, 130 and 200%: seven chips fit one row
 at 360px and 100%. Below that, or with larger text, the row wraps and nothing overflows.
 
+### "Hoy" goes to the current month in "Mes", from any preset — 2026-12-07
+
+The quick way back from another period was closing and reopening the app. "Hoy" appears in the
+cursor row only when there is somewhere to come back from, and always lands on the current month,
+because that is how the app is read. Evolución has no "Mes" and keeps its preset.
+
+Rejected: keeping the active preset everywhere (two taps from "Año 2025" to the current month), and
+a second tap on "Mes" or on the title (nothing on screen says it exists).
+
+It is also the way out of a dead end: 6M anchored in September has › off in December, because six
+months ahead is the future, although the window is not current.
+
+With text near 200% the title, "Hoy" and both arrows do not fit one row, so a container query moves
+"Hoy" below the title. Measured at 320, 360 and 412px with text at 100, 130 and 200%.
+
 ## Package layout, metrics and tooling
 
 - **Repo-specific subagents over generic ones for locate/edit/review.** `.claude/agents/repo-investigator`, `repo-builder`, `repo-reviewer` mirror the caveman plugin's `cavecrew-*` pattern (narrow tool grants, hard scope refusal, compressed output) but carry this repo's own rules — money type, currency handling, `conversation_states` access, closed taxonomy — baked into their prompts. Use them instead of generic `Explore`/`general-purpose`/`code-reviewer` agents for work scoped to this repo. `repo-builder` enforces the completion-evidence rule (`CLAUDE.md` §7) at the agent level: it will not return a receipt without a clean `bash check.sh`.

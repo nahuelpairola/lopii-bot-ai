@@ -456,6 +456,11 @@ touch. The content area carried the same declaration and it did nothing at all
 Above the content, every view opens with the period header: a cursor row
 (‹ label ›) over a chip row — period presets on the left, the currency pair on the
 right. The row wraps when the text does not fit; it never overflows the page.
+Away from the present, the cursor row adds a "Hoy" pill before ›: the chip shape in
+Theme Accent text and border, because it is an action like the arrows and in Margin
+Grey it reads as an unselected filter. The row is a `1fr auto 1fr` grid, so the label
+stays centred when the pill appears and shifts only when space runs out. Below a
+`12rem` container (very large text) the pill drops under the label.
 Rhythm inside components: `0.5rem` vertical for a movement row,
 `0.35rem 0.4rem` for a table **header** cell, `0` vertical / `0.6rem` horizontal
 for a chip. A table **data** cell takes no vertical padding at all — its height

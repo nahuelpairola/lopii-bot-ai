@@ -377,3 +377,89 @@ func TestPeriodHeader_CurrencyChipsWrapAsOneGroup(t *testing.T) {
 		t.Error("sin moneda no queda un grupo vacío")
 	}
 }
+
+func TestToday_LandsOnTheCurrentMonthInMesFromAnyPreset(t *testing.T) {
+	for _, preset := range []string{PresetMonth, Preset3M, Preset6M, Preset12M, PresetYear} {
+		p := NewPeriod(RouteOverview, SinglePeriodScope, presetsFor(preset, Preset12M),
+			art(2025, time.March), art(2026, time.December), currency.USD)
+
+		if want := "/app/overview?c=USD&m=2026-12&p=month&pt=12m"; p.TodayQuery != want {
+			t.Errorf("preset %s: TodayQuery = %q, want %q", preset, p.TodayQuery, want)
+		}
+	}
+}
+
+func TestToday_HiddenWhenMesAlreadyLandsOnTheCurrentMonth(t *testing.T) {
+	for _, preset := range []string{PresetMonth, Preset6M, PresetYear} {
+		p := NewPeriod(RouteOverview, SinglePeriodScope, presetsFor(preset, Preset6M),
+			art(2026, time.December), art(2026, time.December), currency.ARS).WithDrill("&account=1")
+
+		if p.TodayQuery != "" {
+			t.Errorf("preset %s: TodayQuery = %q, want vacío", preset, p.TodayQuery)
+		}
+	}
+}
+
+func TestToday_CurrentYearReachedFromJulyStillOffersTheWayBack(t *testing.T) {
+	if p := yearPeriod(art(2026, time.July), art(2026, time.December)); p.TodayQuery == "" {
+		t.Error("Mes volvería a julio: Hoy tiene que estar")
+	}
+}
+
+func TestToday_IsTheWayOutWhenTheNextArrowIsOff(t *testing.T) {
+	p := NewPeriod(RouteOverview, SinglePeriodScope, presetsFor(Preset6M, Preset6M),
+		art(2026, time.September), art(2026, time.December), currency.ARS)
+
+	if p.NextQuery != "" || p.TodayQuery == "" {
+		t.Errorf("NextQuery = %q, TodayQuery = %q: con › apagada queda Hoy", p.NextQuery, p.TodayQuery)
+	}
+}
+
+func TestToday_EvolutionKeepsBothPresets(t *testing.T) {
+	p := NewPeriod(RouteEvolution, TrendScope, presetsFor(Preset3M, PresetYear),
+		art(2025, time.July), art(2026, time.December), currency.ARS)
+
+	if want := "/app/evolution?c=ARS&m=2026-12&p=3m&pt=year"; p.TodayQuery != want {
+		t.Errorf("TodayQuery = %q, want %q", p.TodayQuery, want)
+	}
+}
+
+func TestToday_EvolutionHidesItWhenTheTapWouldChangeNothing(t *testing.T) {
+	p := NewPeriod(RouteEvolution, TrendScope, presetsFor(PresetMonth, PresetYear),
+		art(2026, time.July), art(2026, time.December), currency.ARS)
+
+	if p.TodayQuery != "" {
+		t.Errorf("TodayQuery = %q: Año 2026 ya termina en el mes actual", p.TodayQuery)
+	}
+}
+
+func TestToday_KeepsTheOpenLeaf(t *testing.T) {
+	p := yearPeriod(art(2025, time.July), art(2026, time.December)).WithDrill("&account=7")
+
+	if !strings.HasSuffix(p.TodayQuery, "&account=7") {
+		t.Errorf("TodayQuery = %q: Hoy saca al usuario de la cuenta", p.TodayQuery)
+	}
+}
+
+func TestPeriodHeader_TodaySitsBeforeTheNextArrowAndIsNamedByItsLabel(t *testing.T) {
+	render := func(p Period) string {
+		var sb strings.Builder
+		if err := PeriodHeader(p).Render(context.Background(), &sb); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		return sb.String()
+	}
+
+	html := render(yearPeriod(art(2025, time.July), art(2026, time.December)))
+	today := strings.Index(html, `href="/app/overview?c=ARS&amp;m=2026-12&amp;p=month&amp;pt=6m"`)
+	next := strings.Index(html, `aria-label="Período siguiente"`)
+	if today < 0 || today > next {
+		t.Errorf("Hoy va antes de ›:\n%s", html)
+	}
+	if !strings.Contains(html, `aria-label="Hoy, volver al período actual">Hoy</a>`) {
+		t.Errorf("el nombre accesible tiene que empezar con el texto visible:\n%s", html)
+	}
+	if strings.Contains(render(Period{Currency: currency.ARS}), "Hoy") {
+		t.Error("sin TodayQuery no hay botón")
+	}
+}

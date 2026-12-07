@@ -62,15 +62,16 @@ type Period struct {
 	Route string
 	Scope PresetScope
 
-	Presets   map[string]string
-	Preset    string
-	Anchor    time.Time
-	From, To  time.Time
-	Months    int
-	Label     string
-	Currency  currency.Currency
-	PrevQuery string
-	NextQuery string
+	Presets    map[string]string
+	Preset     string
+	Anchor     time.Time
+	From, To   time.Time
+	Months     int
+	Label      string
+	Currency   currency.Currency
+	PrevQuery  string
+	NextQuery  string
+	TodayQuery string
 
 	Drill string
 
@@ -106,6 +107,16 @@ func NewPeriod(route string, scope PresetScope, presets map[string]string,
 	p.PrevQuery = periodQuery(route, presets, w.prev, cur)
 	if !w.next.After(currentMonth) {
 		p.NextQuery = periodQuery(route, presets, w.next, cur)
+	}
+
+	away, todayPresets := !w.last.Equal(currentMonth), presets
+	if slices.Contains(scope.Allowed, PresetMonth) {
+		away = !anchor.Equal(currentMonth)
+		todayPresets = maps.Clone(presets)
+		todayPresets[scope.Param] = PresetMonth
+	}
+	if away {
+		p.TodayQuery = periodQuery(route, todayPresets, currentMonth, cur)
 	}
 	return p
 }
@@ -158,6 +169,9 @@ func (p Period) WithDrill(suffix string) Period {
 	}
 	if p.NextQuery != "" {
 		p.NextQuery += suffix
+	}
+	if p.TodayQuery != "" {
+		p.TodayQuery += suffix
 	}
 	return p
 }

@@ -94,13 +94,13 @@ Consequences worth knowing before touching either:
   inherited whatever the index had — a statement is read by month, so it now does.
 - **A leaf must call `p.WithDrill(suffix)` or its own period controls throw the user out.**
   `periodQuery` encodes the preset scopes plus `m`/`c` and nothing else, so every header
-  link — both arrows, every preset chip, both currency chips — used to rebuild a bare index
+  link — both arrows, "Hoy", every preset chip, both currency chips — used to rebuild a bare index
   URL and the `?account=`/`?category=`/`?subcategory=` param vanished. `WithDrill` appends
   the suffix to those links only; `Query()` stays bare on purpose, because that is the link
   *back out* (`BackQuery`, and the row `Href`s one level up). Two more things it will not do
   for you: it is **not composable** — the third level builds `&category=X&subcategory=Y` in
   one string, since a second call would repeat the first suffix inside
-  `PrevQuery`/`NextQuery` — and it is called only **after** the drill target is validated, so
+  `PrevQuery`/`NextQuery`/`TodayQuery` — and it is called only **after** the drill target is validated, so
   a link never echoes an id that turned out not to belong to the user. Evolución's `expand` is
   the exception: a category name, not an id, kept even when the new period has no such row, so it
   reopens on the way back.
@@ -134,6 +134,11 @@ Mes comes back to it. In the rolling presets the two coincide; in the calendar y
 `m=2025-07` with "Año" runs to December. Bounding anything by `AnchorKey()` compiles, passes every
 rolling test and drops the rest of the year (the account leaf's closing balance did exactly that).
 Use `To` or `MonthKeys()`.
+
+**"Hoy" (`TodayQuery`) has two visibility rules, and merging them breaks one side.** Where "Mes"
+exists it shows when `Anchor` is not the current month, even if the window already includes today
+("Año" reached from July), because the "Mes" chip would go to July. Evolución keeps its preset, so
+the same rule there gives a button that does nothing: it compares the window's end instead.
 
 **The accounts index pays for being in the single-period scope**, and `accounts.templ` is
 where. Its balance cards are today's balance (`SumAmountForAccount`) and ignore the period
