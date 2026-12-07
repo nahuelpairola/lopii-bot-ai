@@ -449,6 +449,44 @@ func TestHandleAccountLeaf_MarksMoreWhenPageIsFull(t *testing.T) {
 	}
 }
 
+func TestHandleAccountLeaf_DayCutByThePageMovesWholeToTheNextOne(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	accountID := uint64(1)
+	full := make([]movement.Movement, 50)
+	for i := range full {
+		day := 10
+		if i >= 48 {
+			day = 9
+		}
+		full[i] = movement.Movement{
+			AccountID: &accountID, Date: time.Date(2026, 10, day, 0, 0, 0, 0, time.UTC),
+			Type: movement.Expense, Amount: decimal.NewFromInt(-100), Currency: currency.ARS,
+		}
+	}
+	movements := stubMovementsWithAccounts{
+		balances:  map[uint64]decimal.Decimal{1: decimal.Zero},
+		deltas:    map[uint64][]movement.MonthlyDelta{1: {}},
+		movements: full,
+	}
+	c := NewController(movements, stubAccountsWithData{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, authedHTMXRequest(t, "/app/accounts?p=month&m=2026-10&c=ARS&account=1"))
+	body := w.Body.String()
+
+	if got := strings.Count(body, `class="mov-row"`); got != 48 {
+		t.Errorf("filas = %d, want 48: las 2 del 9 oct van enteras en la página siguiente", got)
+	}
+	if strings.Contains(body, "9 oct") {
+		t.Error("el 9 oct quedó cortado por la página: no tiene que aparecer todavía")
+	}
+	if !strings.Contains(body, `offset=48"`) {
+		t.Error("el sentinel tiene que seguir en offset=48, la primera fila no mostrada")
+	}
+}
+
 func TestHandleAccountLeaf_NoMoreWhenPageIsShort(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	accountID := uint64(1)
