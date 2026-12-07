@@ -196,3 +196,40 @@ func TestHandleEvolution_CalendarYearReadsJanuaryToDecember(t *testing.T) {
 		t.Errorf("ventanas = %v, want enero a diciembre de 2025", windows)
 	}
 }
+
+func TestHandleEvolution_OpenCategorySurvivesEveryHeaderLink(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	movements := stubMovementsEvolution{byMonth: map[string][]movement.CategorySum{
+		"2025-07": {{Label: "Deudas / préstamos", Total: d(1500)}},
+	}}
+	c := NewController(movements, stubAccountsWithData{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	const expand = "&amp;expand=Deudas+%2F+pr%C3%A9stamos"
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, authedHTMXRequest(t, "/app/evolution?pt=year&m=2025-07&expand=Deudas+%2F+pr%C3%A9stamos"))
+	body := w.Body.String()
+
+	for name, link := range map[string]string{
+		"flecha anterior":  "c=ARS&amp;m=2024-12&amp;p=month&amp;pt=year",
+		"flecha siguiente": "c=ARS&amp;m=" + nextYearAnchor() + "&amp;p=month&amp;pt=year",
+		"preset":           "c=ARS&amp;m=2025-07&amp;p=month&amp;pt=12m",
+		"moneda":           "c=USD&amp;m=2025-07&amp;p=month&amp;pt=year",
+	} {
+		if !bodyContains(body, `href="/app/evolution?`+link+expand+`"`) {
+			t.Errorf("%s cierra la categoría abierta", name)
+		}
+	}
+	if !bodyContains(body, `class="row-link" href="/app/evolution?c=ARS&amp;m=2025-07&amp;p=month&amp;pt=year"`) {
+		t.Error("tocar la fila abierta tiene que cerrarla")
+	}
+}
+
+func nextYearAnchor() string {
+	current := templates.CurrentMonth(nowInART())
+	if current.Year() == 2026 {
+		return current.Format("2006-01")
+	}
+	return "2026-12"
+}

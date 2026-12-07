@@ -101,7 +101,9 @@ Consequences worth knowing before touching either:
   for you: it is **not composable** — the third level builds `&category=X&subcategory=Y` in
   one string, since a second call would repeat the first suffix inside
   `PrevQuery`/`NextQuery` — and it is called only **after** the drill target is validated, so
-  a link never echoes an id that turned out not to belong to the user.
+  a link never echoes an id that turned out not to belong to the user. Evolución's `expand` is
+  the exception: a category name, not an id, kept even when the new period has no such row, so it
+  reopens on the way back.
 - The account leaf also sets `Period.HideCurrency`. An account holds one currency, so the
   chip would render an ARS leaf against a USD period — worse than the bug above. The
   subcategory leaf keeps the chips: a category legitimately spans both.
