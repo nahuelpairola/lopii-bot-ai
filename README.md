@@ -6,6 +6,7 @@ entry, answers questions about your money, and shows you where it went.**
 > *"pagué el súper 24.500 con Mercado Pago y 3000 de nafta en efectivo"*
 > → two expenses, each on the right account, in the right category, with the right sign. No form.
 
+[![check](https://github.com/nahuelpairola/lopii-bot-ai/actions/workflows/check.yml/badge.svg)](https://github.com/nahuelpairola/lopii-bot-ai/actions/workflows/check.yml)
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![Postgres](https://img.shields.io/badge/Postgres-Supabase-3FCF8E?logo=supabase&logoColor=white)
 ![LLMs](https://img.shields.io/badge/LLMs-Groq%20·%20gpt--oss%20·%20Qwen3-F55036)
@@ -101,6 +102,9 @@ flowchart LR
   [`internal/agent/seed.go`](internal/agent/seed.go)), not from the model's guess.
 - **All-or-nothing writes.** A turn that can't complete writes nothing and asks instead, so a
   two-leg transfer can never split.
+- **Proved, not only tested.** The guard's rules are proved in Lean 4 ([formal/](formal/)): expense
+  out, income in, every transfer one leg out and one in, and an update moves a balance by exactly
+  new − old.
 - **Money type.** Always `shopspring/decimal`. `float64` never touches an amount.
 
 The full model: [docs/business-rules.md](docs/business-rules.md) · the reasoning behind each rule:
