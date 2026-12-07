@@ -490,6 +490,18 @@ Measured in Chrome at 390px and DPR 3, with the real static files and made-up da
 Rejected: creating the charts on `htmx:afterSettle`. It adds 20 ms without a chart and leaves the
 trap for the next element with an id. Nothing here uses the CSS transitions settling exists for.
 
+### A page of movements never cuts a day — 2026-12-07
+
+A page ending mid-day repeated the date header on the next one. It had been accepted as cosmetic;
+on screen it read as broken.
+
+A day with 50 rows or more can still be cut: dropping it would leave the page empty and the offset
+stuck. Measured in production that day: at most 10 movements per account and day, 8 per
+subcategory and day.
+
+Rejected: hiding the repeated header on the second page. The search box hides whole day blocks, so
+hiding the first one would leave the second block's rows under another date.
+
 ## Package layout, metrics and tooling
 
 - **Repo-specific subagents over generic ones for locate/edit/review.** `.claude/agents/repo-investigator`, `repo-builder`, `repo-reviewer` mirror the caveman plugin's `cavecrew-*` pattern (narrow tool grants, hard scope refusal, compressed output) but carry this repo's own rules — money type, currency handling, `conversation_states` access, closed taxonomy — baked into their prompts. Use them instead of generic `Explore`/`general-purpose`/`code-reviewer` agents for work scoped to this repo. `repo-builder` enforces the completion-evidence rule (`CLAUDE.md` §7) at the agent level: it will not return a receipt without a clean `bash check.sh`.
