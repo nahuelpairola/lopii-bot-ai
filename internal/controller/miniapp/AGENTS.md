@@ -111,7 +111,8 @@ Consequences worth knowing before touching either:
 `p` is the preset of every view whose window reads as "this period" — Resumen, Categorías,
 Cuentas and both leaves. `pt` is Evolución's, and **Evolución is its only member**: it
 does not offer "Mes" (a trend of one column says nothing), so it needs a separate memory. It can
-still receive one month: "Año" in January, where the template drops the shading legend. A `PresetScope` (`templates/period.go`) is the triple "which param + which presets +
+still receive one month: "Año" in January, where the template drops the shading legend.
+A `PresetScope` (`templates/period.go`) is the triple "which param + which presets +
 which default", and `periodFromQuery` resolves **every** scope on every request, not only the
 active one — so no unvalidated value ever travels.
 
@@ -134,7 +135,7 @@ Use `To` or `MonthKeys()`.
 
 **The accounts index pays for being in the single-period scope**, and `accounts.templ` is
 where. Its balance cards are today's balance (`SumAmountForAccount`) and ignore the period
-entirely; the period only sizes the trend chart, via `cumulativeBalances(deltas, p.Months)`.
+entirely; the period only sets the trend chart's window, via `closingBalances(deltas, p.MonthKeys())`.
 At `Months == 1` that chart is one floating dot per account, so the template renders it only
 `if data.Period.Months > 1`. A new period-driven element on that page has to decide the same
 thing for itself — nothing above the template enforces it.

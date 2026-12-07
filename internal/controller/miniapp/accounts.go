@@ -37,13 +37,11 @@ func (c *controller) handleAccounts(ctx *gin.Context) {
 	})
 
 	data := templates.AccountsData{Period: p, Empty: len(accounts) == 0}
-	var allMonths []string
-	seenMonths := map[string]bool{}
-	var runningByAccount [][]monthBalance
-
+	months := p.MonthKeys()
+	var datasets []templates.TrendDataset
 	total := decimal.Zero
 
-	for _, a := range accounts {
+	for i, a := range accounts {
 		bal, err := c.movements.SumAmountForAccount(uint64(a.ID))
 		if err != nil {
 			ctx.AbortWithStatus(http.StatusInternalServerError)
@@ -62,64 +60,23 @@ func (c *controller) handleAccounts(ctx *gin.Context) {
 			ctx.AbortWithStatus(http.StatusInternalServerError)
 			return
 		}
-		running := cumulativeBalances(deltas, p.Months)
-		runningByAccount = append(runningByAccount, running)
-		for _, m := range running {
-			if !seenMonths[m.Month] {
-				seenMonths[m.Month] = true
-				allMonths = append(allMonths, m.Month)
-			}
-		}
-	}
-
-	slices.Sort(allMonths)
-
-	var datasets []templates.TrendDataset
-	for i, a := range accounts {
 		color := templates.AccountSlotColors[i%len(templates.AccountSlotColors)]
 		datasets = append(datasets, templates.TrendDataset{
-			Label: a.Name, Data: valuesForRunning(runningByAccount[i], allMonths), BackgroundColor: color,
+			Label: a.Name, Data: closingBalances(deltas, months), BackgroundColor: color,
 		})
 	}
 
 	data.Total = templates.FormatMoney(total, p.Currency)
-	data.TrendChart = templates.TrendChartData{Labels: allMonths, Datasets: datasets}
+	data.TrendChart = templates.TrendChartData{Labels: months, Datasets: datasets}
 
 	ctx.Status(http.StatusOK)
 	templates.Accounts(data).Render(ctx.Request.Context(), ctx.Writer)
 }
 
-type monthBalance struct {
-	Month   string
-	Balance float64
-}
-
-func cumulativeBalances(deltas []movement.MonthlyDelta, keep int) []monthBalance {
-	var running float64
-	all := make([]monthBalance, len(deltas))
-	for i, d := range deltas {
-		f, _ := d.Delta.Float64()
-		running += f
-		all[i] = monthBalance{Month: d.Month, Balance: running}
-	}
-	if len(all) > keep {
-		return all[len(all)-keep:]
-	}
-	return all
-}
-
-func valuesForRunning(running []monthBalance, months []string) []float64 {
-	byMonth := map[string]float64{}
-	for _, r := range running {
-		byMonth[r.Month] = r.Balance
-	}
+func closingBalances(deltas []movement.MonthlyDelta, months []string) []float64 {
 	out := make([]float64, len(months))
-	var last float64
 	for i, m := range months {
-		if b, ok := byMonth[m]; ok {
-			last = b
-		}
-		out[i] = last
+		out[i], _ = sumDeltas(deltas, func(month string) bool { return month <= m }).Float64()
 	}
 	return out
 }
