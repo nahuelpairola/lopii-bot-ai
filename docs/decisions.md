@@ -472,6 +472,24 @@ months ahead is the future, although the window is not current.
 With text near 200% the title, "Hoy" and both arrows do not fit one row, so a container query moves
 "Hoy" below the title. Measured at 320, 360 and 412px with text at 100, 130 and 200%.
 
+### htmx settles only `class`, because settling a canvas's size distorts the chart — 2026-12-07
+
+Changing the period could leave a chart cropped and blurry until the next tap. htmx's attribute
+settling cleared the canvas size after Chart.js had drawn. Chart.js's `ResizeObserver` usually
+repaired it a frame later, but not when it had already run before the settle.
+
+Measured in Chrome at 390px and DPR 3, with the real static files and made-up data, 30 swaps each:
+
+| Swap | Some bad frame | Stayed broken |
+|---|---|---|
+| Period, 60 Hz | 21 | 1 |
+| Tab, 60 Hz | 0 | 0 |
+| Period, settle delayed to 40 ms (stands in for a 120 Hz screen) | 22 | 22 |
+| Period with the fix, at 20 and at 40 ms | 0 | 0 |
+
+Rejected: creating the charts on `htmx:afterSettle`. It adds 20 ms without a chart and leaves the
+trap for the next element with an id. Nothing here uses the CSS transitions settling exists for.
+
 ## Package layout, metrics and tooling
 
 - **Repo-specific subagents over generic ones for locate/edit/review.** `.claude/agents/repo-investigator`, `repo-builder`, `repo-reviewer` mirror the caveman plugin's `cavecrew-*` pattern (narrow tool grants, hard scope refusal, compressed output) but carry this repo's own rules — money type, currency handling, `conversation_states` access, closed taxonomy — baked into their prompts. Use them instead of generic `Explore`/`general-purpose`/`code-reviewer` agents for work scoped to this repo. `repo-builder` enforces the completion-evidence rule (`CLAUDE.md` §7) at the agent level: it will not return a receipt without a clean `bash check.sh`.
