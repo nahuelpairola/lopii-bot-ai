@@ -454,7 +454,8 @@ touch. The content area carried the same declaration and it did nothing at all
 — `<main>` has no `overflow`, so it was never a scroll container.
 
 Above the content, every view opens with the period header: a cursor row
-(‹ label ›) over a chip row — period presets, a spacer, then the currency chips.
+(‹ label ›) over a chip row — period presets on the left, the currency pair on the
+right. The row wraps when the text does not fit; it never overflows the page.
 Rhythm inside components: `0.5rem` vertical for a movement row,
 `0.35rem 0.4rem` for a table **header** cell, `0` vertical / `0.6rem` horizontal
 for a chip. A table **data** cell takes no vertical padding at all — its height
@@ -490,8 +491,8 @@ the element is:
   used to measure ~32px beside a 55px parent. They take 44px anyway: the floor
   the tappable rows impose sets the pitch for the whole list, and a list with
   two pitches reads as broken.
-- The chip is neither: `a[role="button"].chip` is a fixed 32px pill —
-  Telegram's own segmented-control height — with `line-height: 1` and
+- The chip is neither: `a[role="button"].chip` is a pill of at least 32px —
+  Telegram's own segmented-control height, growing only with large text — with `line-height: 1` and
   `display: inline-flex; align-items: center; justify-content: center`. Giving
   it `min-height: 44px` directly made it the heaviest element on the busiest
   row and still left the label mis-centered, because `min-height` on an
@@ -585,14 +586,18 @@ be added by habit.
 
 ### Chips
 
-- **Style:** a fixed 32px pill (Telegram's own segmented-control height),
+- **Style:** a pill with `min-height: 32px` (Telegram's own segmented-control height),
   `line-height: 1`, `0.8rem` text, `0 0.6rem` padding, laid out in a `.chips`
-  flex row with a `.chips-sep` spacer between the period presets and the
-  currency pair. The 44px tap target does not grow the pill — see The 44px
+  flex row. The presets are `Mes 3M 6M 12M Año` (Evolución has no `Mes`); the
+  currency pair sits in `.chips-currency`, pushed right by `margin-left: auto`
+  so ARS and USD wrap together. The row gap is 12px because each pill's tap
+  overlay reaches 6px past it: any less and two rows steal each other's touch. The 44px tap target does not grow the pill — see The 44px
   Rule's `::after` overlay technique.
 - **Unselected:** Margin Grey text on a Hairline border, transparent fill.
 - **Selected:** Theme Button fill and border, Theme Button Text label,
   `aria-current="page"`.
+- **Pico's input group:** the row is a `role="group"`, which Pico squares and
+  stretches. The chip restates `flex: none` and `border-radius` to stay a pill.
 - **Implementation notes:** the selector is `a[role="button"].chip`, not
   `.chip` alone — Pico's `a[role=button]{display:inline-block}` rule outranks
   a bare class on specificity, and without the qualifier the pill silently
@@ -776,7 +781,8 @@ or two letters match half the list and the highlight becomes noise.
   radius, plus a 1px inset Hairline ring so a neutral tint is still visible as a
   standalone square) filled by `.cell-mild` and `.cell-high` themselves, so the
   legend cannot drift from the table it explains — the heat has two steps and a legend
-  that names one leaves half the shading unexplained. The scale segment
+  that names one leaves half the shading unexplained. On a one-month window
+  ("Año" in January) nothing can be shaded, so both swatches go. The scale segment
   (`en miles de $`) is composed here with its own separator and **omitted
   entirely for USD**, which is not scaled; `ScaleLabel` returns the bare label
   precisely so the template, not the string, owns the punctuation.
