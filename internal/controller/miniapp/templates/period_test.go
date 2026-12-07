@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"context"
 	"strconv"
 	"strings"
 	"testing"
@@ -249,7 +250,7 @@ func TestPerDayNote_ClosedMonthEndsAtItsLastDay(t *testing.T) {
 
 func TestPerDayNote_NamesTheSameCountItDividesBy(t *testing.T) {
 	now := time.Date(2026, 9, 2, 10, 0, 0, 0, constants.ArgentinaZone)
-	for _, preset := range []string{PresetMonth, Preset3M, Preset6M, PresetYear} {
+	for _, preset := range []string{PresetMonth, Preset3M, Preset6M, Preset12M, PresetYear} {
 		p := NewPeriod(RouteCategories, SinglePeriodScope, presetsFor(preset, Preset6M),
 			art(2026, time.September), art(2026, time.September), currency.ARS)
 
@@ -258,5 +259,121 @@ func TestPerDayNote_NamesTheSameCountItDividesBy(t *testing.T) {
 			t.Errorf("preset %s: la nota dice %q y no contiene %q — la frase y la columna divergieron",
 				preset, p.PerDayNote(now), want)
 		}
+	}
+}
+
+func yearPeriod(anchor, current time.Time) Period {
+	return NewPeriod(RouteOverview, SinglePeriodScope, presetsFor(PresetYear, Preset6M), anchor, current, currency.ARS)
+}
+
+func TestCalendarYear_ClosedYearRunsJanuaryToDecemberFromAnyAnchor(t *testing.T) {
+	p := yearPeriod(art(2025, time.July), art(2027, time.March))
+
+	if got := p.From.Format(dayLayout); got != "2025-01-01" {
+		t.Errorf("From = %s, want 2025-01-01", got)
+	}
+	if got := p.To.Format(dayLayout); got != "2025-12-31" {
+		t.Errorf("To = %s, want 2025-12-31", got)
+	}
+	if p.Months != 12 {
+		t.Errorf("Months = %d, want 12", p.Months)
+	}
+	if p.Label != "2025" {
+		t.Errorf("Label = %q, want 2025", p.Label)
+	}
+}
+
+func TestCalendarYear_OpenYearStopsAtTheCurrentMonth(t *testing.T) {
+	p := yearPeriod(art(2027, time.February), art(2027, time.March))
+
+	if got := strings.Join(p.MonthKeys(), " "); got != "2027-01 2027-02 2027-03" {
+		t.Errorf("MonthKeys = %s, want enero a marzo sin meses futuros", got)
+	}
+	if got := p.To.Format(dayLayout); got != "2027-03-31" {
+		t.Errorf("To = %s, want 2027-03-31", got)
+	}
+}
+
+func TestCalendarYear_JanuaryIsASingleMonth(t *testing.T) {
+	p := yearPeriod(art(2027, time.January), art(2027, time.January))
+
+	if p.Months != 1 || p.Label != "2027" {
+		t.Errorf("Months = %d, Label = %q, want 1 y 2027", p.Months, p.Label)
+	}
+}
+
+func TestCalendarYear_ArrowsLandOnTheLastVisibleMonthOfTheNextYear(t *testing.T) {
+	current := art(2027, time.March)
+
+	if got := yearPeriod(art(2027, time.March), current); !strings.Contains(got.PrevQuery, "m=2026-12") {
+		t.Errorf("PrevQuery = %q, want m=2026-12", got.PrevQuery)
+	}
+	if got := yearPeriod(art(2026, time.December), current); !strings.Contains(got.NextQuery, "m=2027-03") {
+		t.Errorf("NextQuery = %q, want m=2027-03: diciembre 2027 todavía no existe", got.NextQuery)
+	}
+	if got := yearPeriod(art(2025, time.July), current); !strings.Contains(got.NextQuery, "m=2026-12") {
+		t.Errorf("NextQuery = %q, want m=2026-12", got.NextQuery)
+	}
+	if got := yearPeriod(art(2027, time.January), current); got.NextQuery != "" {
+		t.Errorf("NextQuery = %q, want vacío: no se navega al futuro", got.NextQuery)
+	}
+}
+
+func TestCalendarYear_GoingBackToMonthKeepsTheMonthYouWereOn(t *testing.T) {
+	p := yearPeriod(art(2025, time.July), art(2027, time.March))
+
+	if got := p.WithPreset(PresetMonth); !strings.Contains(got, "m=2025-07") {
+		t.Errorf("WithPreset(month) = %q, want m=2025-07", got)
+	}
+}
+
+func TestTwelveMonths_IsTheRollingWindowEndingAtTheAnchor(t *testing.T) {
+	p := NewPeriod(RouteOverview, SinglePeriodScope, presetsFor(Preset12M, Preset6M),
+		art(2026, time.November), art(2026, time.December), currency.ARS)
+
+	if p.Months != 12 || p.Label != "Dic 2025 – nov 2026" {
+		t.Errorf("Months = %d, Label = %q, want 12 y Dic 2025 – nov 2026", p.Months, p.Label)
+	}
+	if got := PresetLabel(Preset12M); got != "12M" {
+		t.Errorf("PresetLabel = %q, want 12M", got)
+	}
+}
+
+func TestPresetScopes_EveryViewOffersTwelveMonthsAndYear(t *testing.T) {
+	for _, s := range PresetScopes {
+		for _, preset := range []string{Preset12M, PresetYear} {
+			if s.Resolve(preset) != preset {
+				t.Errorf("el scope %q no ofrece %q", s.Param, preset)
+			}
+		}
+	}
+}
+
+func TestCalendarYear_InEvolutionOnlyMovesTheTrendSlot(t *testing.T) {
+	p := NewPeriod(RouteEvolution, TrendScope, presetsFor(PresetMonth, Preset6M),
+		art(2025, time.July), art(2027, time.March), currency.ARS)
+
+	if got := p.WithPreset(PresetYear); got != "/app/evolution?c=ARS&m=2025-07&p=month&pt=year" {
+		t.Errorf("WithPreset = %q", got)
+	}
+}
+
+func TestPeriodHeader_CurrencyChipsWrapAsOneGroup(t *testing.T) {
+	render := func(p Period) string {
+		var sb strings.Builder
+		if err := PeriodHeader(p).Render(context.Background(), &sb); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		return sb.String()
+	}
+	p := yearPeriod(art(2026, time.July), art(2026, time.July))
+
+	_, group, found := strings.Cut(render(p), `class="chips-currency"`)
+	if !found || !strings.Contains(group, ">ARS<") || !strings.Contains(group, ">USD<") {
+		t.Error("ARS y USD tienen que bajar de fila juntos, dentro de chips-currency")
+	}
+	p.HideCurrency = true
+	if strings.Contains(render(p), "chips-currency") {
+		t.Error("sin moneda no queda un grupo vacío")
 	}
 }

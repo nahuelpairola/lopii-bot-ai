@@ -328,3 +328,34 @@ func TestAppCSS_ThemesTheBrowsersOwnSurfaces(t *testing.T) {
 		}
 	}
 }
+
+func TestAppCSS_ChipRowWrapsInsteadOfOverflowing(t *testing.T) {
+	css := readAppCSS(t)
+
+	row := ruleAt(t, css, ".chips {")
+	for _, want := range []string{"flex-wrap: wrap", "gap: 12px 0.25rem"} {
+		if !strings.Contains(row, want) {
+			t.Errorf(".chips no declara %q: con letra grande la fila se sale, o las áreas de 44px se pisan:\n%s", want, row)
+		}
+	}
+	if rule := ruleAt(t, css, `a[role="button"].chip {`); !strings.Contains(rule, "min-height: 32px") {
+		t.Errorf("el alto fijo corta la etiqueta con letra grande:\n%s", rule)
+	}
+}
+
+func TestAppCSS_PicoGroupDoesNotSquareOrStretchTheChips(t *testing.T) {
+	css := readAppCSS(t)
+
+	chip := ruleAt(t, css, `a[role="button"].chip {`)
+	for _, want := range []string{"flex: none", "border-radius: var(--pico-border-radius)"} {
+		if !strings.Contains(chip, want) {
+			t.Errorf("el chip no declara %q y pico lo trata como input-group por role=group:\n%s", want, chip)
+		}
+	}
+	group := ruleAt(t, css, ".chips .chips-currency {")
+	for _, want := range []string{"flex: none", "margin-left: auto"} {
+		if !strings.Contains(group, want) {
+			t.Errorf("la moneda no declara %q y pierde la derecha:\n%s", want, group)
+		}
+	}
+}

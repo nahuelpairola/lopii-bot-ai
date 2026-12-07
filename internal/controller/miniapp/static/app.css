@@ -209,15 +209,22 @@ a, button, .tab-link {
 
 .period-cursor-off { color: var(--pico-muted-color); opacity: 0.4; }
 
-.chips { display: flex; align-items: center; gap: 0.25rem; }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 0.25rem;
+}
 
 a[role="button"].chip {
   padding: 0 0.6rem;
   font-size: 0.8rem;
   margin: 0;
   --pico-border-radius: 1rem;
+  border-radius: var(--pico-border-radius);
+  flex: none;
 
-  height: 32px;
+  min-height: 32px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -242,7 +249,12 @@ a[role="button"].chip::after {
   color: var(--pico-primary-inverse);
 }
 
-.chips-sep { flex: 1; }
+.chips .chips-currency {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+  margin-left: auto;
+}
 
 #content.htmx-request { opacity: 0.55; transition: opacity 0.1s; }
 

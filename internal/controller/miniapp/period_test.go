@@ -87,3 +87,16 @@ func TestPeriodFromQuery_ScopesDoNotOverwriteEachOther(t *testing.T) {
 func appStateHas(body, param, value string) bool {
 	return bodyContains(body, `name="`+param+`" value="`+value+`"`)
 }
+
+func TestPeriodFromQuery_CalendarYearStaysInItsOwnScope(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	ov := periodFromQuery(ctxFor(templates.RouteOverview, "p=month&pt=year"), templates.SinglePeriodScope)
+	if ov.Preset != templates.PresetMonth {
+		t.Errorf("Resumen: Preset = %q, want month: Año se eligió en Evolución", ov.Preset)
+	}
+	ev := periodFromQuery(ctxFor(templates.RouteEvolution, "p=year&pt=6m"), templates.TrendScope)
+	if ev.Preset != templates.Preset6M {
+		t.Errorf("Evolución: Preset = %q, want 6m: Año se eligió en Resumen", ev.Preset)
+	}
+}

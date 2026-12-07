@@ -192,10 +192,10 @@ func (c *controller) handleAccountLeaf(ctx *gin.Context, userID uint64, raw stri
 		return
 	}
 
-	fromKey := p.From.Format("2006-01")
+	fromKey, toKey := p.From.Format("2006-01"), p.To.Format("2006-01")
 	opening := sumDeltas(deltas, func(month string) bool { return month < fromKey })
 	inWindow := sumDeltas(deltas, func(month string) bool {
-		return month >= fromKey && month <= p.AnchorKey()
+		return month >= fromKey && month <= toKey
 	})
 
 	data := templates.AccountLeafData{

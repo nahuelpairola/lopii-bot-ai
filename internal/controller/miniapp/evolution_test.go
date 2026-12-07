@@ -168,3 +168,31 @@ func TestHandleEvolution_AppStateKeepsTheSinglePeriodScope(t *testing.T) {
 		t.Error("Evolución pisó el preset de las vistas de un período: ése es el bug")
 	}
 }
+
+type stubMovementsRecordingWindows struct {
+	stubMovementsWithAccounts
+	windows *[]string
+}
+
+func (s stubMovementsRecordingWindows) SumForUser(q movement.MovementQuery, groupBy string) ([]movement.CategorySum, error) {
+	*s.windows = append(*s.windows, q.From.Format("2006-01-02")+"/"+q.To.Format("2006-01-02"))
+	return nil, nil
+}
+
+func TestHandleEvolution_CalendarYearReadsJanuaryToDecember(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var windows []string
+	c := NewController(stubMovementsRecordingWindows{windows: &windows}, stubAccountsWithData{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	router.ServeHTTP(httptest.NewRecorder(), authedHTMXRequest(t, "/app/evolution?pt=year&m=2025-07"))
+
+	const monthsInYear = 12
+	if len(windows) != monthsInYear {
+		t.Fatalf("ventanas = %v, want 12", windows)
+	}
+	if windows[0] != "2025-01-01/2025-01-31" || windows[monthsInYear-1] != "2025-12-01/2025-12-31" {
+		t.Errorf("ventanas = %v, want enero a diciembre de 2025", windows)
+	}
+}

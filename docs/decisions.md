@@ -419,7 +419,7 @@ answers "what share", which is not the question users ask out loud; "how much is
 day costing me" is.
 
 The divisor is calendar days from the period's start through `min(period end,
-today)`, one rule for all four presets. Two alternatives were dropped:
+today)`, one rule for all five presets. Two alternatives were dropped:
 
 - **Nominal length of the period** (30 days for an open September). Comparable
   month to month, but on the 2nd it reports a daily cost spread over 28 days that
@@ -436,11 +436,26 @@ in a month.
 and the same window as `Period.DaysElapsed`. The sentence and the column cannot
 drift, because a bug in one is a bug in the other.
 
-**Known limitation.** Over 6M and Año the average mixes pesos of different
+**Known limitation.** Over 6M, 12M and Año the average mixes pesos of different
 purchasing power: a peso from last October is not a peso from today, so the figure
 understates what a day costs now. Deflating by CPI is parked work; the number is
 useful without it, and the limitation is recorded here rather than papered over in
 the UI.
+
+### "Año" is the calendar year, and "12M" is the rolling one — 2026-12-07
+
+"Año" used to be twelve months ending at the anchor, so January–December was reachable only by
+navigating to December first. Both readings are now chips in every view, Evolución included.
+
+The open year stops at the current month: future columns would be empty by construction. The
+price is that in January it shows one month; ‹ is one tap from the full previous year.
+
+Rejected: redefining "Año" without adding "12M" (loses the rolling window), "12M" in place of "3M"
+(loses the quarter), a second tap on "Año" to toggle (hidden gesture), and a date picker (more
+steps for the common case).
+
+Measured in Chrome at 320, 360 and 412px with text at 100, 130 and 200%: seven chips fit one row
+at 360px and 100%. Below that, or with larger text, the row wraps and nothing overflows.
 
 ## Package layout, metrics and tooling
 

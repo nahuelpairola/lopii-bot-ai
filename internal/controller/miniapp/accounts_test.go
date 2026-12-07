@@ -506,3 +506,28 @@ func TestHandleAccounts_TrendMonthsAreChronologicalWhenFirstAccountSkipsOne(t *t
 		t.Fatalf("expected chronological trend labels, got: %s", w.Body.String())
 	}
 }
+
+func TestHandleAccountLeaf_CalendarYearClosesInDecemberNotAtTheAnchor(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	accountID := uint64(1)
+	movements := stubMovementsWithAccounts{
+		movements: []movement.Movement{{
+			AccountID: &accountID, Date: time.Date(2025, 10, 10, 0, 0, 0, 0, time.UTC),
+			Type: movement.Expense, Amount: decimal.NewFromInt(-30000), Currency: currency.ARS,
+		}},
+		deltas: map[uint64][]movement.MonthlyDelta{
+			1: {{Month: "2025-03", Delta: decimal.NewFromInt(80000)}, {Month: "2025-10", Delta: decimal.NewFromInt(-30000)}},
+		},
+	}
+	c := NewController(movements, stubAccountsWithData{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, authedHTMXRequest(t, "/app/accounts?p=year&m=2025-07&c=ARS&account=1"))
+	body := w.Body.String()
+
+	if !bodyContains(body, "Saldo al 31/12") || !bodyContains(body, "$50.000") {
+		t.Errorf("el cierre de 2025 incluye octubre aunque el ancla sea julio:\n%s", body)
+	}
+}
