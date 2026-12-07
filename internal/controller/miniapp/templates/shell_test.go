@@ -2,9 +2,35 @@ package templates
 
 import (
 	"context"
+	"encoding/json"
+	"html"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestShell_HtmxNeverSettlesCanvasSizeAttributes(t *testing.T) {
+	meta := regexp.MustCompile(`<meta name="htmx-config" content=(?:"([^"]*)"|'([^']*)')`).FindStringSubmatch(renderShell(t))
+	if meta == nil {
+		t.Fatal("el shell no trae htmx-config: htmx asienta style/width/height y deforma el grafico al cambiar de periodo")
+	}
+
+	var config struct {
+		AttributesToSettle []string `json:"attributesToSettle"`
+	}
+	if err := json.Unmarshal([]byte(html.UnescapeString(meta[1]+meta[2])), &config); err != nil {
+		t.Fatalf("htmx-config no es JSON valido y htmx lo ignora: %v", err)
+	}
+	if config.AttributesToSettle == nil {
+		t.Fatal("htmx-config no define attributesToSettle: queda el default, que incluye style/width/height")
+	}
+	for _, attr := range []string{"style", "width", "height"} {
+		if slices.Contains(config.AttributesToSettle, attr) {
+			t.Errorf("htmx asienta %q: se lo borra al canvas despues de que Chart.js lo puso", attr)
+		}
+	}
+}
 
 func renderShell(t *testing.T) string {
 	t.Helper()

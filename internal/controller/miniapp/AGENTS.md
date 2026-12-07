@@ -174,6 +174,25 @@ This is what the monthly summary's WebApp button depends on: it deep-links the r
 
 Chart math and period arithmetic are self-explanatory and tested — nothing about them here.
 
+## htmx must not settle `style`, `width` or `height`
+
+When a swap brings an element whose id was already on the page, htmx puts those attributes back to
+the server's HTML 20 ms after `htmx:afterSwap`, erasing whatever JS set in between. A period tap
+re-renders the same canvas id, so it wiped Chart.js's size and left the chart cropped and blurry; a
+tab tap changes the id and looked fine.
+
+The fix is one line in `shell.templ`: the `htmx-config` meta carries `{"attributesToSettle":["class"]}`,
+where htmx's default is `class`, `style`, `width` and `height`. `app.js` did not change: charts are
+still created on `htmx:afterSwap`, and that is only safe because of the meta.
+
+- The meta **replaces** the default list, it does not add to it. Removing it, or writing invalid
+  JSON, brings the default back with nothing visible on a desktop at a slow tap.
+  `TestShell_HtmxNeverSettlesCanvasSizeAttributes` guards both.
+- It lives in the shell, so it covers every view. An open Mini App keeps the old shell until it is
+  fully closed and reopened.
+
+Why, with the measurements: `docs/decisions.md`, **The Mini App**.
+
 ## `role="group"` makes pico restyle the chips
 
 Pico treats any `[role=group]` as an input group: it squares the inner corners of its children and
