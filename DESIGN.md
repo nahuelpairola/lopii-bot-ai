@@ -705,10 +705,8 @@ or two letters match half the list and the highlight becomes noise.
   sentinel, or by nothing once a page comes back short. This keeps the
   Rows-Not-Tables shape (day groups, hairline rows, immovable amount)
   identical across a page boundary — pagination is a data-loading mechanism,
-  not a new visual affordance. A page boundary that falls mid-day can render
-  that day's rows split across two `mov-group` blocks with the header
-  repeated; accepted as cosmetic rather than worth reconciling across two
-  HTTP responses.
+  not a new visual affordance. A page ends on a whole day, so a date header
+  does not repeat at the boundary.
 
 ### Variación Callout
 

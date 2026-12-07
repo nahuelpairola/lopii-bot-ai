@@ -133,7 +133,6 @@ func (c *controller) handleSubcategoryLeaf(ctx *gin.Context, userID uint64, p te
 		ctx.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
-	hasMore := len(movs) == movementLeafLimit
 
 	rows := make([]templates.MovementRow, 0, len(movs))
 	for _, m := range movs {
@@ -150,7 +149,7 @@ func (c *controller) handleSubcategoryLeaf(ctx *gin.Context, userID uint64, p te
 	}
 
 	base := p.Query() + "&" + categoryParam + "=" + url.QueryEscape(category) + "&" + subcategoryParam + "=" + url.QueryEscape(sub)
-	next := nextOffsetHref(base, offset, hasMore)
+	rows, next := wholeDaysPage(base, offset, rows)
 
 	if offset > 0 {
 		ctx.Status(http.StatusOK)

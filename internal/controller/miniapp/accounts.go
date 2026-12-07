@@ -95,11 +95,14 @@ func parseOffset(ctx *gin.Context) int {
 	return n
 }
 
-func nextOffsetHref(base string, offset int, hasMore bool) string {
-	if !hasMore {
-		return ""
+func wholeDaysPage(base string, offset int, rows []templates.MovementRow) ([]templates.MovementRow, string) {
+	if len(rows) < movementLeafLimit {
+		return rows, ""
 	}
-	return base + "&" + offsetParam + "=" + strconv.Itoa(offset+movementLeafLimit)
+	if groups := templates.GroupRowsByDay(rows); len(groups) > 1 {
+		rows = rows[:len(rows)-len(groups[len(groups)-1].Rows)]
+	}
+	return rows, base + "&" + offsetParam + "=" + strconv.Itoa(offset+len(rows))
 }
 
 func (c *controller) handleAccountLeaf(ctx *gin.Context, userID uint64, raw string) {
@@ -133,9 +136,8 @@ func (c *controller) handleAccountLeaf(ctx *gin.Context, userID uint64, raw stri
 		ctx.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
-	hasMore := len(movs) == movementLeafLimit
-	rows := movementRows(movs, acc.Currency)
-	next := nextOffsetHref(p.Query()+"&"+accountParam+"="+strconv.FormatUint(id, 10), offset, hasMore)
+	base := p.Query() + "&" + accountParam + "=" + strconv.FormatUint(id, 10)
+	rows, next := wholeDaysPage(base, offset, movementRows(movs, acc.Currency))
 
 	if offset > 0 {
 		ctx.Status(http.StatusOK)

@@ -68,8 +68,8 @@ Past the first `movementLeafLimit` rows, both leaves load more via htmx infinite
 sentinel (`templates.movementMore`, `id="mov-more"`) with `hx-trigger="revealed"` fetches the next
 page and replaces itself. `?offset=` on the same route is the signal, not a new route:
 `offset == 0` renders the full leaf (header, balances/total, list, sentinel); `offset > 0` renders
-only `templates.MovementFragment` (the next rows + the next sentinel, or nothing once
-`len(rows) < movementLeafLimit`). `parseOffset`/`nextOffsetHref`/`offsetParam`
+only `templates.MovementFragment` (the next rows, plus the next sentinel unless the query came
+back with fewer than `movementLeafLimit`). `parseOffset`/`wholeDaysPage`/`offsetParam`
 (`accounts.go`) are shared by both handlers — the second one added does not redeclare them.
 
 **A `offset > 0` request skips the aggregate query its full-page sibling needs but does not
@@ -79,8 +79,9 @@ bug — but it does mean a future change to either aggregate must be re-checked 
 branch too, since it is easy to update the `offset == 0` branch and forget the early return above
 it never reaches it.
 
-If a page boundary falls mid-day, that day's rows can render split across two date-grouped blocks
-with the header repeated — cosmetic, not worth reconciling across two separate HTTP responses.
+**The next offset advances by the rows shown, not by `movementLeafLimit`.** A full page drops its
+last day, which may be cut, and the next page starts there. Adding the limit instead skips those
+movements in silence.
 
 Consequences worth knowing before touching either:
 

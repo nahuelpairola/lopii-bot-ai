@@ -288,6 +288,37 @@ func TestHandleSubcategoryLeaf_OffsetRequestRendersOnlyFragment(t *testing.T) {
 	}
 }
 
+func TestHandleSubcategoryLeaf_SecondPageContinuesFromTheRowsItShowed(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	full := make([]movement.Movement, 50)
+	for i := range full {
+		day := 10
+		if i >= 48 {
+			day = 9
+		}
+		full[i] = movement.Movement{
+			Date: time.Date(2026, 10, day, 0, 0, 0, 0, time.UTC),
+			Type: movement.Expense, Amount: decimal.NewFromInt(-1), Currency: currency.ARS,
+		}
+	}
+	var got movement.MovementQuery
+	movements := stubMovementsWithRows{movements: full, lastQuery: &got}
+	c := NewController(movements, stubAccounts{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, authedHTMXRequest(t, "/app/categories?category=Alimentaci%C3%B3n&subcategory=Supermercado&offset=50"))
+	body := w.Body.String()
+
+	if rows := strings.Count(body, `class="mov-row"`); rows != 48 {
+		t.Errorf("filas = %d, want 48: las 2 del 9 oct van enteras en la página siguiente", rows)
+	}
+	if !strings.Contains(body, `offset=98"`) {
+		t.Error("el sentinel tiene que seguir en offset=98 (50 + las 48 mostradas)")
+	}
+}
+
 func TestHandleSubcategoryLeaf_MarksMoreWhenPageIsFull(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	full := make([]movement.Movement, movementLeafLimit)
