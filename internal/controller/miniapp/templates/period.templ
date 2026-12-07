@@ -22,11 +22,16 @@ templ PeriodHeader(p Period) {
 				<span class="period-cursor-off" aria-hidden="true">&lsaquo;</span>
 			}
 			<strong>{ p.Label }</strong>
-			if p.NextQuery != "" {
-				<a href={ p.NextQuery } hx-get={ p.NextQuery } hx-target="#content" hx-push-url="true" hx-indicator="#content" aria-label="Período siguiente">&rsaquo;</a>
-			} else {
-				<span class="period-cursor-off" aria-hidden="true">&rsaquo;</span>
-			}
+			<span class="period-cursor-end">
+				if p.TodayQuery != "" {
+					<a role="button" class="outline chip" href={ p.TodayQuery } hx-get={ p.TodayQuery } hx-target="#content" hx-push-url="true" hx-indicator="#content" aria-label="Hoy, volver al período actual">Hoy</a>
+				}
+				if p.NextQuery != "" {
+					<a href={ p.NextQuery } hx-get={ p.NextQuery } hx-target="#content" hx-push-url="true" hx-indicator="#content" aria-label="Período siguiente">&rsaquo;</a>
+				} else {
+					<span class="period-cursor-off" aria-hidden="true">&rsaquo;</span>
+				}
+			</span>
 		</div>
 		<div
 			class="chips"
@@ -52,21 +57,22 @@ templ PeriodHeader(p Period) {
 				>{ PresetLabel(preset) }</a>
 			}
 			if !p.HideCurrency {
-				<span class="chips-sep"></span>
-				for _, cur := range currency.SupportedCurrencies {
-					<a
-						role="button"
-						class="outline chip"
-						href={ p.WithCurrency(cur) }
-						hx-get={ p.WithCurrency(cur) }
-						hx-target="#content"
-						hx-push-url="true"
-						hx-indicator="#content"
-						if p.Currency == cur {
-							aria-current="page"
-						}
-					>{ cur.String() }</a>
-				}
+				<span class="chips-currency">
+					for _, cur := range currency.SupportedCurrencies {
+						<a
+							role="button"
+							class="outline chip"
+							href={ p.WithCurrency(cur) }
+							hx-get={ p.WithCurrency(cur) }
+							hx-target="#content"
+							hx-push-url="true"
+							hx-indicator="#content"
+							if p.Currency == cur {
+								aria-current="page"
+							}
+						>{ cur.String() }</a>
+					}
+				</span>
 			}
 		</div>
 	</header>

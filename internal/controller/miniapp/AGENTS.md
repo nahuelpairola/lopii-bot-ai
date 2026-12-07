@@ -94,14 +94,16 @@ Consequences worth knowing before touching either:
   inherited whatever the index had — a statement is read by month, so it now does.
 - **A leaf must call `p.WithDrill(suffix)` or its own period controls throw the user out.**
   `periodQuery` encodes the preset scopes plus `m`/`c` and nothing else, so every header
-  link — both arrows, every preset chip, both currency chips — used to rebuild a bare index
+  link — both arrows, "Hoy", every preset chip, both currency chips — used to rebuild a bare index
   URL and the `?account=`/`?category=`/`?subcategory=` param vanished. `WithDrill` appends
   the suffix to those links only; `Query()` stays bare on purpose, because that is the link
   *back out* (`BackQuery`, and the row `Href`s one level up). Two more things it will not do
   for you: it is **not composable** — the third level builds `&category=X&subcategory=Y` in
   one string, since a second call would repeat the first suffix inside
-  `PrevQuery`/`NextQuery` — and it is called only **after** the drill target is validated, so
-  a link never echoes an id that turned out not to belong to the user.
+  `PrevQuery`/`NextQuery`/`TodayQuery` — and it is called only **after** the drill target is validated, so
+  a link never echoes an id that turned out not to belong to the user. Evolución's `expand` is
+  the exception: a category name, not an id, kept even when the new period has no such row, so it
+  reopens on the way back.
 - The account leaf also sets `Period.HideCurrency`. An account holds one currency, so the
   chip would render an ARS leaf against a USD period — worse than the bug above. The
   subcategory leaf keeps the chips: a category legitimately spans both.
@@ -109,9 +111,10 @@ Consequences worth knowing before touching either:
 ## The preset has TWO slots, and every link must carry both
 
 `p` is the preset of every view whose window reads as "this period" — Resumen, Categorías,
-Cuentas and both leaves. `pt` is Evolución's, and **Evolución is its only member**: it is the
-one view that cannot render a one-month window, so it is the one view that needs a separate
-memory. A `PresetScope` (`templates/period.go`) is the triple "which param + which presets +
+Cuentas and both leaves. `pt` is Evolución's, and **Evolución is its only member**: it
+does not offer "Mes" (a trend of one column says nothing), so it needs a separate memory. It can
+still receive one month: "Año" in January, where the template drops the shading legend.
+A `PresetScope` (`templates/period.go`) is the triple "which param + which presets +
 which default", and `periodFromQuery` resolves **every** scope on every request, not only the
 active one — so no unvalidated value ever travels.
 
@@ -126,9 +129,20 @@ by hand with only the active param erases the other view's memory on the next ta
 nothing fails — the value simply falls to a default that reads like a choice. `WithPreset`
 clones the map before writing: `Period` is a value, its map is not.
 
+**`Anchor` is not the end of the window.** It is the month the user was on, kept so Mes → Año →
+Mes comes back to it. In the rolling presets the two coincide; in the calendar year they do not:
+`m=2025-07` with "Año" runs to December. Bounding anything by `AnchorKey()` compiles, passes every
+rolling test and drops the rest of the year (the account leaf's closing balance did exactly that).
+Use `To` or `MonthKeys()`.
+
+**"Hoy" (`TodayQuery`) has two visibility rules, and merging them breaks one side.** Where "Mes"
+exists it shows when `Anchor` is not the current month, even if the window already includes today
+("Año" reached from July), because the "Mes" chip would go to July. Evolución keeps its preset, so
+the same rule there gives a button that does nothing: it compares the window's end instead.
+
 **The accounts index pays for being in the single-period scope**, and `accounts.templ` is
 where. Its balance cards are today's balance (`SumAmountForAccount`) and ignore the period
-entirely; the period only sizes the trend chart, via `cumulativeBalances(deltas, p.Months)`.
+entirely; the period only sets the trend chart's window, via `closingBalances(deltas, p.MonthKeys())`.
 At `Months == 1` that chart is one floating dot per account, so the template renders it only
 `if data.Period.Months > 1`. A new period-driven element on that page has to decide the same
 thing for itself — nothing above the template enforces it.
@@ -159,6 +173,12 @@ This is what the monthly summary's WebApp button depends on: it deep-links the r
   which is what the overview's "Variación de saldos" line does.
 
 Chart math and period arithmetic are self-explanatory and tested — nothing about them here.
+
+## `role="group"` makes pico restyle the chips
+
+Pico treats any `[role=group]` as an input group: it squares the inner corners of its children and
+stretches them. The chip row needs the role for its accessible name, so `app.css` undoes both. A
+new direct child of `.chips` needs its own `flex: none`, or it stretches and ignores `margin: auto`.
 
 ## The palette is not ours
 

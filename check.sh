@@ -65,6 +65,17 @@ if echo "$out" | grep -q '^FAIL'; then
 	fi
 fi
 
+# The Lean proofs of the guard are a GATE when Lean is installed: a guard change
+# that leaves formal/Ledger/Guard.lean behind should fail here, not only in CI.
+[ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
+if command -v lake >/dev/null 2>&1; then
+	echo "== formal/check.sh =="
+	bash formal/check.sh || status=1
+else
+	echo "== formal: lake NOT INSTALLED — skipped (CI still runs it) =="
+	echo "   see docs/dev-setup.md § Tests"
+fi
+
 echo ""
 [ "$status" -eq 0 ] && echo "check: OK" || echo "check: FAILED"
 exit "$status"

@@ -104,6 +104,13 @@ tag is asked for by hand, so a skip was a green that proved nothing. They spend 
 shared with production. `GROQ_APIKEY` is the only name that works — `GROQ_API_KEY` is exported by
 nothing, which is why the evals had never once run.
 
+**The Lean proofs (`formal/`)** model `internal/movement/guard.go` and prove the accounting model.
+Install elan once (Windows: `elan-init.ps1` from the elan repo, `-DefaultToolchain stable`; Linux:
+`elan-init.sh`); `lean-toolchain` pins the version. `bash formal/check.sh` builds every proof and
+fails on any axiom beyond Lean's three standard ones, which is what catches a `sorry` or a
+`native_decide`. `check.sh` runs it as a gate when `lake` is installed and skips it otherwise; the
+CI job `formal` always runs it.
+
 `errcheck` runs inside `check.sh` as **information, not a gate**: the tree carries ~215 pre-existing
 findings (~38 outside tests, nearly all unchecked `bot.SendMessage`). Read the ones in your own
 diff, ignore the rest.

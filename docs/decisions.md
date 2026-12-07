@@ -37,6 +37,7 @@
 - **Anomaly detection — the insufficient-funds confirm gate.** Correct numbers is only half the goal; the other half is *surfacing* a suspicious computation instead of burying it. A well-formed movement that drives an account into or deeper into negative (`after < 0 && after < before`, per affected account, `after = SumAmountForAccount + Σ deltas`) stops at a confirm gate — **Registrar igual / Reescribir / Falta registrar algo** — showing the shortfall; the user decides. Distinct from the guard's *malformed*-row rejections (amount 0, currency mismatch): those are rewritten, this is confirmed. Reuses the `ChoiceStep` confirm pattern (`movement_confirm_flow.go`); friction only on the anomaly path, so frictionless CREATE is intact. Deterministic (balances-map input → pure check), Layer-1 testable. Same spec as below.
 - **Signed, account-attributed movements — the money model (money precision).** The model itself is in [AGENTS.md](../AGENTS.md#the-accounting-model--read-before-touching-any-money-path); what follows is why it replaced the previous one. This supersedes the earlier "expense/income are `account_id = NULL`, positive" rule, which the onboarding real-accounts redesign left incoherent (spending never debited the real balance) and which let malformed rows through (a negative `expense`, and a `0.00` from feeding a signed candidate into a positive-reasoning UPDATE prompt). Full rules in [business-rules.md](business-rules.md#the-accounting-model-money-precision--read-this-before-touching-any-money-path); spec + guard in `docs/superpowers/specs/2026-07-07-signed-account-attributed-movements-design.md`. **The single place where a wrong sign or `account_id` is a financial bug, not a cosmetic one.**
 - **A transfer query sees `Sistema | Transferencia`, and gets both legs separately (2026-08-21).** `MovementQuery.apply` excluded reserved categories unconditionally, so asking `type=transfer` selected exactly the rows the next clause deleted — every own-account transfer lives under `Sistema | Transferencia`. Measured in prod: *"¿cuánto transferí este mes de fci a mercado pago?"* answered **$100.000 against $1.548.595,59 real**, and the one surviving row only survived because it was miscategorised `Inversiones | FCI`. `describeEmptyResult`'s reserved probe never fired because it runs on **zero rows only** — the net covers "all hidden", not "mostly hidden", which is worse: plausible, specific, 15× off. The schema's own description already promised the escape hatch ("salvo que se pida `type=transfer`"), so this was a documented contract the code never kept. Two things make the fix safe, and both were measured before writing it: the exemption is **per-subcategory**, because `Sistema | Saldo inicial` is also `type=transfer` (11 rows) and a category-wide exemption would count every opening balance as a transfer; and an ungrouped transfer sum is **split by direction** (`GroupByDirection`) and never carries a total line, because a transfer is two rows and `SUM(ABS(amount))` over both is exactly 2× (14 legs = $2.897.191,18 = 2 × $1.448.595,59). Direction is *not* a tool parameter: returning both labelled answers every phrasing without a new schema field, and this model picks badly among near-identical options. The total-line refusal is the same reasoning that already governs `group_by=type`, and it is what stops the doubling returning through `group_by=account`. Scope was held to the `type=transfer` path — verified call site by call site that nothing in `summary`, `miniapp` or `nudges` ever sets `Type = transfer` on the non-`OnlyReserved` branch.
+- **The guard is modelled in Lean 4, and the model found a hole (2026-10-31).** `formal/` proves the accounting model against a hand copy of the guard. Stating "every accepted transfer has one leg out and one in" did **not** go through: the only sign check on a transfer was the zero-sum check, which runs only when both legs share a currency, and `Normalize` never touches a transfer's sign — so `{+100.000 ARS, +100 USD}` was accepted and would have credited both accounts. Lean produced that counterexample; a Go test reproduced it red before the guard changed. **Rejected, not repaired:** a same-sign transfer has no real use case in any currency pair, and flipping a sign the model sent would be the app guessing a direction. Prod had **0 of 47** live transfer groups in that shape, so no data repair. **Core Lean only, no Mathlib:** every proof closes with `simp`/`omega`/induction, and Mathlib is ~5 GB and a long first build for nothing used.
 - **Accounts hold fixed monetary amounts, never asset positions.** An account's balance is a single ARS or USD number — the current value. The bot does not model stocks/ETFs/cedears/FCI cuotapartes as units × price, does not auto-revalue, and does not accrue interest. Gains (rendimiento) belong to the account that earned them — recorded as `income` (`Sistema | Rendimiento inversión`) attributed to that account, never silent balance bumps; any account can have its own (explicit when stated, app-computed on an FCI redemption). `ClassifyOnboarding` extracts monetary balances only — never units/shares/tickers.
 
 ## Movements: mutation and reference resolution
@@ -418,7 +419,7 @@ answers "what share", which is not the question users ask out loud; "how much is
 day costing me" is.
 
 The divisor is calendar days from the period's start through `min(period end,
-today)`, one rule for all four presets. Two alternatives were dropped:
+today)`, one rule for all five presets. Two alternatives were dropped:
 
 - **Nominal length of the period** (30 days for an open September). Comparable
   month to month, but on the 2nd it reports a daily cost spread over 28 days that
@@ -435,11 +436,41 @@ in a month.
 and the same window as `Period.DaysElapsed`. The sentence and the column cannot
 drift, because a bug in one is a bug in the other.
 
-**Known limitation.** Over 6M and Año the average mixes pesos of different
+**Known limitation.** Over 6M, 12M and Año the average mixes pesos of different
 purchasing power: a peso from last October is not a peso from today, so the figure
 understates what a day costs now. Deflating by CPI is parked work; the number is
 useful without it, and the limitation is recorded here rather than papered over in
 the UI.
+
+### "Año" is the calendar year, and "12M" is the rolling one — 2026-12-07
+
+"Año" used to be twelve months ending at the anchor, so January–December was reachable only by
+navigating to December first. Both readings are now chips in every view, Evolución included.
+
+The open year stops at the current month: future columns would be empty by construction. The
+price is that in January it shows one month; ‹ is one tap from the full previous year.
+
+Rejected: redefining "Año" without adding "12M" (loses the rolling window), "12M" in place of "3M"
+(loses the quarter), a second tap on "Año" to toggle (hidden gesture), and a date picker (more
+steps for the common case).
+
+Measured in Chrome at 320, 360 and 412px with text at 100, 130 and 200%: seven chips fit one row
+at 360px and 100%. Below that, or with larger text, the row wraps and nothing overflows.
+
+### "Hoy" goes to the current month in "Mes", from any preset — 2026-12-07
+
+The quick way back from another period was closing and reopening the app. "Hoy" appears in the
+cursor row only when there is somewhere to come back from, and always lands on the current month,
+because that is how the app is read. Evolución has no "Mes" and keeps its preset.
+
+Rejected: keeping the active preset everywhere (two taps from "Año 2025" to the current month), and
+a second tap on "Mes" or on the title (nothing on screen says it exists).
+
+It is also the way out of a dead end: 6M anchored in September has › off in December, because six
+months ahead is the future, although the window is not current.
+
+With text near 200% the title, "Hoy" and both arrows do not fit one row, so a container query moves
+"Hoy" below the title. Measured at 320, 360 and 412px with text at 100, 130 and 200%.
 
 ## Package layout, metrics and tooling
 
@@ -501,3 +532,8 @@ also its one fragility — **a rule that matches content already published, or a
 repo's `main`, changes old SHAs**, and `publish-public.sh` refuses rather than force-push. A new
 rule for a name that was never published changes nothing. The public repo may carry its own
 commits (its README); the sync merges over them and stops on a conflict.
+
+**`README.md` is the exception: the public one always wins.** The two are different documents, a
+showcase there and a working note here. Merging them stopped every sync from #113 to #115
+(2026-10-31 to 2026-12-07) over a badge, and a private edit that merged cleanly would have landed
+in the showcase unseen. To change the public README, commit in the public repo.

@@ -2,6 +2,7 @@ package miniapp
 
 import (
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -469,5 +470,91 @@ func TestHandleAccountLeaf_NoMoreWhenPageIsShort(t *testing.T) {
 
 	if strings.Contains(body, `id="mov-more"`) {
 		t.Errorf("con una sola fila no puede haber más para cargar:\n%s", body)
+	}
+}
+
+func TestClosingBalances_MonthWithoutMovementsKeepsPreviousBalance(t *testing.T) {
+	deltas := []movement.MonthlyDelta{
+		{Month: "2026-08", Delta: decimal.NewFromInt(24000000)},
+		{Month: "2026-09", Delta: decimal.NewFromInt(1700000)},
+		{Month: "2026-11", Delta: decimal.NewFromInt(-733480)},
+	}
+	got := closingBalances(deltas, []string{"2026-07", "2026-08", "2026-09", "2026-10", "2026-11"})
+	want := []float64{0, 24000000, 25700000, 25700000, 24966520}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestHandleAccounts_TrendMonthsAreChronologicalWhenFirstAccountSkipsOne(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	movements := stubMovementsWithAccounts{
+		balances: map[uint64]decimal.Decimal{1: decimal.NewFromInt(300), 2: decimal.NewFromInt(500)},
+		deltas: map[uint64][]movement.MonthlyDelta{
+			1: {{Month: "2026-07", Delta: decimal.NewFromInt(100)}, {Month: "2026-09", Delta: decimal.NewFromInt(200)}},
+			2: {{Month: "2026-07", Delta: decimal.NewFromInt(100)}, {Month: "2026-08", Delta: decimal.NewFromInt(400)}},
+		},
+	}
+	c := NewController(movements, stubAccountsTwoARS{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, authedHTMXRequest(t, "/app/accounts?p=3m&m=2026-09&c=ARS"))
+
+	if !bodyContains(w.Body.String(), `"labels":["2026-07","2026-08","2026-09"]`) {
+		t.Fatalf("expected chronological trend labels, got: %s", w.Body.String())
+	}
+}
+
+func TestHandleAccounts_TrendFollowsThePeriodAndCarriesEarlierHistory(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	movements := stubMovementsWithAccounts{
+		deltas: map[uint64][]movement.MonthlyDelta{
+			1: {
+				{Month: "2024-11", Delta: decimal.NewFromInt(100)},
+				{Month: "2025-02", Delta: decimal.NewFromInt(50)},
+				{Month: "2026-05", Delta: decimal.NewFromInt(900)},
+			},
+		},
+	}
+	c := NewController(movements, stubAccountsWithData{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, authedHTMXRequest(t, "/app/accounts?p=3m&m=2025-03&c=ARS"))
+	body := w.Body.String()
+
+	if !bodyContains(body, `"labels":["2025-01","2025-02","2025-03"]`) {
+		t.Errorf("el gráfico ignora las flechas:\n%s", body)
+	}
+	if !bodyContains(body, `"data":[100,150,150]`) {
+		t.Errorf("enero arranca con lo acumulado antes de la ventana:\n%s", body)
+	}
+}
+
+func TestHandleAccountLeaf_CalendarYearClosesInDecemberNotAtTheAnchor(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	accountID := uint64(1)
+	movements := stubMovementsWithAccounts{
+		movements: []movement.Movement{{
+			AccountID: &accountID, Date: time.Date(2025, 10, 10, 0, 0, 0, 0, time.UTC),
+			Type: movement.Expense, Amount: decimal.NewFromInt(-30000), Currency: currency.ARS,
+		}},
+		deltas: map[uint64][]movement.MonthlyDelta{
+			1: {{Month: "2025-03", Delta: decimal.NewFromInt(80000)}, {Month: "2025-10", Delta: decimal.NewFromInt(-30000)}},
+		},
+	}
+	c := NewController(movements, stubAccountsWithData{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, authedHTMXRequest(t, "/app/accounts?p=year&m=2025-07&c=ARS&account=1"))
+	body := w.Body.String()
+
+	if !bodyContains(body, "Saldo al 31/12") || !bodyContains(body, "$50.000") {
+		t.Errorf("el cierre de 2025 incluye octubre aunque el ancla sea julio:\n%s", body)
 	}
 }

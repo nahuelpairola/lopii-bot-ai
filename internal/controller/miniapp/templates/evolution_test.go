@@ -62,3 +62,24 @@ func TestEvolution_DropsTheScaleSegmentForUSD(t *testing.T) {
 		t.Errorf("USD no se escala y la leyenda igual lo dice:\n%s", html)
 	}
 }
+
+func TestEvolution_OneMonthHasNoShadingToExplain(t *testing.T) {
+	data := EvolutionData{
+		Period: Period{Currency: currency.ARS, Months: 1},
+		Months: []string{"2027-01"},
+		Rows:   []EvolutionRow{{Label: "Ocio", Cells: []EvolutionCell{{Value: "20"}}}},
+		Totals: []EvolutionCell{{Value: "20"}},
+	}
+
+	var sb strings.Builder
+	if err := Evolution(data).Render(context.Background(), &sb); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	html := sb.String()
+	if strings.Contains(html, "legend-swatch") {
+		t.Error("con un solo mes nada se sombrea, y la leyenda explica un color que no está")
+	}
+	if !strings.Contains(html, "en miles de $") || !strings.Contains(html, "Tocá una categoría") {
+		t.Errorf("la escala y la ayuda siguen valiendo con un mes:\n%s", html)
+	}
+}

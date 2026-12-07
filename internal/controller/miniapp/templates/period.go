@@ -17,6 +17,7 @@ const (
 	PresetMonth = "month"
 	Preset3M    = "3m"
 	Preset6M    = "6m"
+	Preset12M   = "12m"
 	PresetYear  = "year"
 )
 
@@ -25,7 +26,7 @@ const (
 	dayLayout    = "2006-01-02"
 )
 
-var presetMonths = map[string]int{PresetMonth: 1, Preset3M: 3, Preset6M: 6, PresetYear: 12}
+var presetMonths = map[string]int{PresetMonth: 1, Preset3M: 3, Preset6M: 6, Preset12M: 12}
 
 type PresetScope struct {
 	Param   string
@@ -36,12 +37,12 @@ type PresetScope struct {
 var (
 	SinglePeriodScope = PresetScope{
 		Param:   "p",
-		Allowed: []string{PresetMonth, Preset3M, Preset6M, PresetYear},
+		Allowed: []string{PresetMonth, Preset3M, Preset6M, Preset12M, PresetYear},
 		Default: PresetMonth,
 	}
 	TrendScope = PresetScope{
 		Param:   "pt",
-		Allowed: []string{Preset3M, Preset6M, PresetYear},
+		Allowed: []string{Preset3M, Preset6M, Preset12M, PresetYear},
 		Default: Preset6M,
 	}
 
@@ -61,15 +62,16 @@ type Period struct {
 	Route string
 	Scope PresetScope
 
-	Presets   map[string]string
-	Preset    string
-	Anchor    time.Time
-	From, To  time.Time
-	Months    int
-	Label     string
-	Currency  currency.Currency
-	PrevQuery string
-	NextQuery string
+	Presets    map[string]string
+	Preset     string
+	Anchor     time.Time
+	From, To   time.Time
+	Months     int
+	Label      string
+	Currency   currency.Currency
+	PrevQuery  string
+	NextQuery  string
+	TodayQuery string
 
 	Drill string
 
@@ -84,8 +86,10 @@ func CurrentMonth(now time.Time) time.Time {
 func NewPeriod(route string, scope PresetScope, presets map[string]string,
 	anchor, currentMonth time.Time, cur currency.Currency) Period {
 	preset := presets[scope.Param]
-	months := presetMonths[preset]
-	from := anchor.AddDate(0, -(months - 1), 0)
+	w := rollingWindow(anchor, presetMonths[preset])
+	if preset == PresetYear {
+		w = calendarYearWindow(anchor, currentMonth)
+	}
 
 	p := Period{
 		Route:    route,
@@ -93,18 +97,67 @@ func NewPeriod(route string, scope PresetScope, presets map[string]string,
 		Presets:  presets,
 		Preset:   preset,
 		Anchor:   anchor,
-		From:     from,
-		To:       anchor.AddDate(0, 1, 0).Add(-time.Nanosecond),
-		Months:   months,
-		Label:    periodLabel(from, anchor, months),
+		From:     w.from,
+		To:       w.last.AddDate(0, 1, 0).Add(-time.Nanosecond),
+		Months:   w.months,
+		Label:    w.label,
 		Currency: cur,
 	}
 
-	p.PrevQuery = periodQuery(route, presets, anchor.AddDate(0, -months, 0), cur)
-	if next := anchor.AddDate(0, months, 0); !next.After(currentMonth) {
-		p.NextQuery = periodQuery(route, presets, next, cur)
+	p.PrevQuery = periodQuery(route, presets, w.prev, cur)
+	if !w.next.After(currentMonth) {
+		p.NextQuery = periodQuery(route, presets, w.next, cur)
+	}
+
+	away, todayPresets := !w.last.Equal(currentMonth), presets
+	if slices.Contains(scope.Allowed, PresetMonth) {
+		away = !anchor.Equal(currentMonth)
+		todayPresets = maps.Clone(presets)
+		todayPresets[scope.Param] = PresetMonth
+	}
+	if away {
+		p.TodayQuery = periodQuery(route, todayPresets, currentMonth, cur)
 	}
 	return p
+}
+
+type window struct {
+	from, last time.Time
+	months     int
+	label      string
+	prev, next time.Time
+}
+
+func rollingWindow(anchor time.Time, months int) window {
+	from := anchor.AddDate(0, -(months - 1), 0)
+	return window{
+		from:   from,
+		last:   anchor,
+		months: months,
+		label:  periodLabel(from, anchor, months),
+		prev:   anchor.AddDate(0, -months, 0),
+		next:   anchor.AddDate(0, months, 0),
+	}
+}
+
+func calendarYearWindow(anchor, currentMonth time.Time) window {
+	year := anchor.Year()
+	last := lastMonthOfYear(year, currentMonth)
+	return window{
+		from:   time.Date(year, time.January, 1, 0, 0, 0, 0, constants.ArgentinaZone),
+		last:   last,
+		months: int(last.Month()),
+		label:  strconv.Itoa(year),
+		prev:   lastMonthOfYear(year-1, currentMonth),
+		next:   lastMonthOfYear(year+1, currentMonth),
+	}
+}
+
+func lastMonthOfYear(year int, currentMonth time.Time) time.Time {
+	if year == currentMonth.Year() {
+		return currentMonth
+	}
+	return time.Date(year, time.December, 1, 0, 0, 0, 0, constants.ArgentinaZone)
 }
 
 func (p Period) Query() string { return periodQuery(p.Route, p.Presets, p.Anchor, p.Currency) }
@@ -116,6 +169,9 @@ func (p Period) WithDrill(suffix string) Period {
 	}
 	if p.NextQuery != "" {
 		p.NextQuery += suffix
+	}
+	if p.TodayQuery != "" {
+		p.TodayQuery += suffix
 	}
 	return p
 }
@@ -151,6 +207,8 @@ func PresetLabel(preset string) string {
 		return "3M"
 	case Preset6M:
 		return "6M"
+	case Preset12M:
+		return "12M"
 	default:
 		return "Año"
 	}

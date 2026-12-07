@@ -57,6 +57,8 @@ func validateTransferGroups(movs []Movement) error {
 	type leg struct {
 		accounts map[uint64]bool
 		count    int
+		outs     int
+		ins      int
 		sum      decimal.Decimal
 		oneCur   bool
 		currency string
@@ -79,11 +81,19 @@ func validateTransferGroups(movs []Movement) error {
 		}
 		g.accounts[*m.AccountID] = true
 		g.count++
+		if m.Amount.IsNegative() {
+			g.outs++
+		} else if m.Amount.IsPositive() {
+			g.ins++
+		}
 		g.sum = g.sum.Add(m.Amount)
 	}
 	for _, g := range groups {
 		if g.count != 2 || len(g.accounts) != 2 {
 			return fmt.Errorf("%w: %d legs sobre %d cuentas distintas, se esperaban 2 y 2", ErrTransferLeg, g.count, len(g.accounts))
+		}
+		if g.outs != 1 || g.ins != 1 {
+			return fmt.Errorf("%w: %d piernas de salida y %d de entrada, se esperaba 1 y 1", ErrTransferLeg, g.outs, g.ins)
 		}
 		if g.oneCur && !g.sum.IsZero() {
 			return fmt.Errorf("%w: las 2 piernas en %s no se cancelan (suma %s), falta el signo opuesto", ErrTransferLeg, g.currency, g.sum)
