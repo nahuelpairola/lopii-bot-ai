@@ -114,3 +114,15 @@ func TestAssetVersion_IsDerivedFromTheEmbeddedBytes(t *testing.T) {
 		}
 	}
 }
+
+func TestAppJS_ReappliesTheFilterToRowsThatArriveBySwap(t *testing.T) {
+	js := string(staticAssets["app.js"].raw)
+	_, handler, found := strings.Cut(js, "addEventListener('htmx:afterSwap'")
+	if !found {
+		t.Fatal("app.js no escucha htmx:afterSwap")
+	}
+	handler, _, _ = strings.Cut(handler, "\n});")
+	if !strings.Contains(handler, "applyMovFilter()") {
+		t.Errorf("las filas del scroll infinito entran sin filtrar con una busqueda activa:%s", handler)
+	}
+}

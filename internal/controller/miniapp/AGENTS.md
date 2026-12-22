@@ -83,6 +83,18 @@ it never reaches it.
 last day, which may be cut, and the next page starts there. Adding the limit instead skips those
 movements in silence.
 
+**The account leaf's search (`applyMovFilter()`, `app.js`) runs in the browser over the rows loaded so
+far, and hiding rows moves the sentinel.** Two halves, and dropping either one looks fine on a
+desktop with a short list:
+
+- It must run on `htmx:afterSwap` too, or the next page lands unfiltered under the matches. On a
+  phone the keyboard's `resize` is what makes htmx check the sentinel.
+- It dispatches a `scroll` on `window`, because htmx only checks `revealed` on scroll or resize:
+  hiding rows fires neither, and the search would stop at the first page. For the same reason
+  "Nada coincide" waits until `#mov-more` is gone.
+
+So a search walks the whole period, one page at a time, until the matches fill the screen.
+
 Consequences worth knowing before touching either:
 
 - The account leaf is the **only place in the app where a transfer or a USD purchase is

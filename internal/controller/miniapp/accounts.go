@@ -1,9 +1,11 @@
 package miniapp
 
 import (
+	"cmp"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -11,6 +13,7 @@ import (
 	"lopiibot.com/internal/constants"
 	"lopiibot.com/internal/controller/miniapp/templates"
 	"lopiibot.com/internal/currency"
+	"lopiibot.com/internal/flow"
 	"lopiibot.com/internal/movement"
 )
 
@@ -35,6 +38,8 @@ func (c *controller) handleAccounts(ctx *gin.Context) {
 	accounts = slices.DeleteFunc(accounts, func(a account.Account) bool {
 		return a.Currency != p.Currency
 	})
+
+	sortAccounts(accounts)
 
 	data := templates.AccountsData{Period: p, Empty: len(accounts) == 0}
 	months := p.MonthKeys()
@@ -71,6 +76,19 @@ func (c *controller) handleAccounts(ctx *gin.Context) {
 
 	ctx.Status(http.StatusOK)
 	templates.Accounts(data).Render(ctx.Request.Context(), ctx.Writer)
+}
+
+func sortAccounts(accounts []account.Account) {
+	sortKey := func(name string) string { return flow.FoldAccents(strings.ToLower(name)) }
+	slices.SortFunc(accounts, func(a, b account.Account) int {
+		if a.IsDefault != b.IsDefault {
+			if a.IsDefault {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Or(strings.Compare(sortKey(a.Name), sortKey(b.Name)), cmp.Compare(a.ID, b.ID))
+	})
 }
 
 func closingBalances(deltas []movement.MonthlyDelta, months []string) []float64 {
