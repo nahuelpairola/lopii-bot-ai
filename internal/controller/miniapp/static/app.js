@@ -253,6 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 const MOV_FILTER_ID = 'mov-filter';
 const MOV_FILTER_EMPTY_ID = 'mov-filter-empty';
+const MOV_MORE_ID = 'mov-more';
 const MOV_FILTER_MIN = 3;
 
 function normChars(s) {
@@ -280,9 +281,10 @@ function markMatches(el, q) {
   el.append(text.slice(i));
 }
 
-document.addEventListener('input', (evt) => {
-  if (evt.target.id !== MOV_FILTER_ID) return;
-  const raw = evt.target.value.trim();
+function applyMovFilter() {
+  const input = document.getElementById(MOV_FILTER_ID);
+  if (!input) return;
+  const raw = input.value.trim();
   const q = raw.length >= MOV_FILTER_MIN ? normChars(raw) : '';
   let shown = 0;
   document.querySelectorAll('.mov-row').forEach((row) => {
@@ -297,10 +299,17 @@ document.addEventListener('input', (evt) => {
     group.style.display = anyVisible ? '' : 'none';
   });
   const empty = document.getElementById(MOV_FILTER_EMPTY_ID);
-  if (empty) empty.textContent = shown > 0 ? '' : (empty.dataset.msg || '');
+  const more = document.getElementById(MOV_MORE_ID);
+  if (empty) empty.textContent = shown > 0 || more ? '' : (empty.dataset.msg || '');
+  if (q !== '' && more) window.dispatchEvent(new Event('scroll'));
+}
+
+document.addEventListener('input', (evt) => {
+  if (evt.target.id === MOV_FILTER_ID) applyMovFilter();
 });
 
 document.addEventListener('htmx:afterSwap', (evt) => {
+  applyMovFilter();
   initCharts(evt.detail.target);
   markActiveTab();
   announceRoute();
