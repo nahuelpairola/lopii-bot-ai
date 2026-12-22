@@ -596,3 +596,47 @@ func TestHandleAccountLeaf_CalendarYearClosesInDecemberNotAtTheAnchor(t *testing
 		t.Errorf("el cierre de 2025 incluye octubre aunque el ancla sea julio:\n%s", body)
 	}
 }
+
+type stubAccountsUnsorted struct{}
+
+func (stubAccountsUnsorted) FindByUserID(userID uint64) ([]account.Account, error) {
+	accounts := []account.Account{
+		{Name: "Uala", Currency: currency.ARS},
+		{Name: "Dólar Wise", Currency: currency.USD},
+		{Name: "inversión", Currency: currency.ARS},
+		{Name: "Mercado Pago", Currency: currency.ARS, IsDefault: true},
+		{Name: "Payoneer", Currency: currency.USD, IsDefault: true},
+		{Name: "Ícaro", Currency: currency.ARS},
+		{Name: "FCI", Currency: currency.ARS},
+		{Name: "Binance", Currency: currency.USD},
+	}
+	for i := range accounts {
+		accounts[i].ID = uint(i + 1)
+	}
+	return accounts, nil
+}
+
+func TestHandleAccounts_DefaultFirstThenByName(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c := NewController(stubMovementsWithAccounts{}, stubAccountsUnsorted{}, stubIcons{}, stubUsers{}, testBotToken, testBotUsername)
+	router := gin.New()
+	c.RegisterRoutes(router)
+
+	for cur, want := range map[string][]string{
+		"ARS": {"Mercado Pago", "FCI", "Ícaro", "inversión", "Uala"},
+		"USD": {"Payoneer", "Binance", "Dólar Wise"},
+	} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, authedHTMXRequest(t, "/app/accounts?c="+cur))
+		body := w.Body.String()
+
+		last := -1
+		for _, name := range want {
+			at := strings.Index(body, "<article><p>"+name)
+			if at <= last {
+				t.Errorf("%s: %q fuera de orden, want %v", cur, name, want)
+			}
+			last = at
+		}
+	}
+}
